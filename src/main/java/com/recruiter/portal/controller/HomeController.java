@@ -64,9 +64,7 @@ public class HomeController {
     @GetMapping("/submit")
     public String submit(Model model) {
         if (!model.containsAttribute("submissionForm")) {
-            SubmissionForm form = new SubmissionForm();
-            form.setShortlistSize(5);
-            model.addAttribute("submissionForm", form);
+            model.addAttribute("submissionForm", new SubmissionForm());
         }
         return "submit";
     }
@@ -91,8 +89,15 @@ public class HomeController {
     }
 
     private void validateUploads(SubmissionForm form, BindingResult bindingResult) {
-        if (form.getShortlistSize() != null && !List.of(3, 5, 10).contains(form.getShortlistSize())) {
-            bindingResult.rejectValue("shortlistSize", "shortlistSize.invalid", "Choose a shortlist size of 3, 5, or 10.");
+        if (form.getPackageType() == null) {
+            return;
+        }
+        List<Integer> allowedShortlistSizes = allowedShortlistSizes(form.getPackageType());
+        if (form.getShortlistSize() != null && !allowedShortlistSizes.contains(form.getShortlistSize())) {
+            bindingResult.rejectValue(
+                    "shortlistSize",
+                    "shortlistSize.invalid",
+                    "Choose a shortlist size available for the selected package.");
         }
         if (form.getJobDescriptionFile() != null && !form.getJobDescriptionFile().isEmpty()
                 && !hasExtension(form.getJobDescriptionFile(), JD_EXTENSIONS)) {
@@ -102,14 +107,16 @@ public class HomeController {
             bindingResult.rejectValue("cvFiles", "cvFiles.required", "Upload at least one CV file, or a ZIP for larger batches.");
             return;
         }
-        long cvFileCount = form.getCvFiles().stream()
+        long separateCvFileCount = form.getCvFiles().stream()
                 .filter(file -> file != null && !file.isEmpty())
+                .filter(file -> !hasExtension(file, Set.of("zip")))
                 .count();
-        if (cvFileCount > portalProperties.getMaxSeparateCvFiles()) {
+        int maxSeparateFiles = portalProperties.getMaxSeparateCvFiles();
+        if (separateCvFileCount > maxSeparateFiles) {
             bindingResult.rejectValue(
                     "cvFiles",
                     "cvFiles.tooMany",
-                    "Upload up to " + portalProperties.getMaxSeparateCvFiles()
+                    "Upload up to " + maxSeparateFiles
                             + " separate CV files. Zip larger batches before uploading.");
             return;
         }
@@ -119,6 +126,15 @@ public class HomeController {
                 return;
             }
         }
+    }
+
+    private List<Integer> allowedShortlistSizes(PackageType packageType) {
+        return switch (packageType) {
+            case QUICK -> List.of(3);
+            case STANDARD -> List.of(3, 5);
+            case PREMIUM -> List.of(5, 7, 10);
+            case CUSTOM -> List.of(5, 10);
+        };
     }
 
     private boolean hasExtension(MultipartFile file, Set<String> allowed) {

@@ -20,7 +20,7 @@ recruiter:
   portal:
     storage-root: uploads
     jd-analysis-enabled: false
-    max-separate-cv-files: ${PORTAL_MAX_SEPARATE_CV_FILES:25}
+    max-separate-cv-files: ${PORTAL_MAX_SEPARATE_CV_FILES:50}
     admin:
       username: ${PORTAL_ADMIN_USERNAME:admin}
       password: ${PORTAL_ADMIN_PASSWORD:change-me}

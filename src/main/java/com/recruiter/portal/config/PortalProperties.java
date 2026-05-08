@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class PortalProperties {
     private String storageRoot = "uploads";
     private boolean jdAnalysisEnabled;
-    private int maxSeparateCvFiles = 25;
+    private int maxSeparateCvFiles = 50;
     private Admin admin = new Admin();
 
     public String getStorageRoot() { return storageRoot; }

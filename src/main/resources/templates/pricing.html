@@ -18,12 +18,18 @@
         .pricing-card { display:flex; flex-direction:column; padding:1.75rem; }
         .pricing-card h2 { color:#172033; font-weight:700; }
         .pricing-card.recommended { border:1px solid #1e3a5f; box-shadow:0 4px 22px rgba(30,58,95,.12); }
-        .pricing-card.managed { border:1px solid #d9e2ec; background:#fbfdff; }
+        .pricing-card.premium { border:1px solid #b8cbe0; background:#fbfdff; }
+        .pricing-card.managed { border:1px solid #d9e2ec; background:#fffdf8; }
         .badge-soft { background:#e8f1fa; color:#1e3a5f; }
+        .badge-warm { background:#fff3d9; color:#6c4a00; }
         .recommended-label { background:#1e3a5f; color:#fff; }
         .price { color:#1e3a5f; font-weight:700; }
         .price span { color:#516070; font-size:1rem; font-weight:500; }
         .supporting-copy { color:#516070; }
+        .package-meta { border-top:1px solid #e5eaf0; border-bottom:1px solid #e5eaf0; padding:.9rem 0; margin:1rem 0; }
+        .package-meta div + div { margin-top:.45rem; }
+        .package-meta strong { color:#1e3a5f; font-size:.88rem; min-width:6.75rem; display:inline-block; }
+        .package-meta span { color:#516070; }
         .included-list { padding-left:1.1rem; margin-bottom:0; color:#516070; }
         .included-list li + li { margin-top:.45rem; }
         .btn-primary { background:#1e3a5f; border-color:#1e3a5f; font-weight:700; border-radius:.55rem; }
@@ -31,6 +37,11 @@
         .info-panel { background:#fff; border:1px solid #e5eaf0; border-radius:1rem; padding:1.5rem; box-shadow:0 2px 16px rgba(0,0,0,.04); }
         .info-panel strong { color:#1e3a5f; display:block; margin-bottom:.25rem; }
         .info-panel span, .info-panel p { color:#516070; }
+        .choice-card { border-left:4px solid #d9e2ec; padding-left:1rem; }
+        .comparison-table { margin-bottom:0; }
+        .comparison-table th { color:#1e3a5f; font-weight:700; white-space:nowrap; }
+        .comparison-table td { color:#516070; vertical-align:middle; }
+        .comparison-table thead th { background:#f7fbff; }
         footer { background:#172033; color:#d5dde8; padding:2.5rem 0; }
         footer a { color:#e8f1fa; text-decoration:none; }
         footer a:hover { color:#fff; text-decoration:underline; }
@@ -60,7 +71,7 @@
         <div class="container">
             <div class="text-center page-intro mb-5">
                 <h1 class="display-6 fw-bold mb-3">Pricing packages</h1>
-                <p class="lead supporting-copy mb-0">Choose the screening package that best fits your hiring volume. Every package includes the same high-quality shortlist reporting, with differences in capacity, turnaround priority, and handling support.</p>
+                <p class="lead supporting-copy mb-0">Reduce manual CV review and receive recruiter-ready hiring reports. Every package includes screening reports and candidate summaries; packages differ by candidate volume, shortlist depth, turnaround priority, and screening support.</p>
             </div>
 
             <div class="row g-4">
@@ -69,12 +80,19 @@
                         <span class="badge badge-soft align-self-start mb-3">Up to 50 CVs</span>
                         <h2 class="h4 mb-2">Quick Screen</h2>
                         <p class="price h3 mb-3">From £49</p>
-                        <p class="supporting-copy">Best for smaller hiring rounds and focused candidate pools where you need a clear first shortlist.</p>
+                        <p class="supporting-copy">Fast first-pass screening for smaller candidate batches that need a clear shortlist without a long review cycle.</p>
+                        <div class="package-meta">
+                            <div><strong>Screening</strong><span>Heuristic-assisted</span></div>
+                            <div><strong>Shortlist</strong><span>Up to 3 candidates</span></div>
+                            <div><strong>Delivery</strong><span>Within 24 hours</span></div>
+                            <div><strong>Upload</strong><span>Separate CV uploads allowed</span></div>
+                        </div>
                         <ul class="included-list mt-auto">
-                            <li>Ranked shortlist</li>
-                            <li>Interview question suggestions</li>
-                            <li>Secure report delivery</li>
-                            <li>Standard turnaround</li>
+                            <li>Fast first-pass shortlist</li>
+                            <li>Screening summary report included</li>
+                            <li>Candidate reports included</li>
+                            <li>Interview question suggestions included</li>
+                            <li>Good-and-above candidate focus</li>
                         </ul>
                     </article>
                 </div>
@@ -85,43 +103,62 @@
                             <span class="badge recommended-label">Recommended</span>
                         </div>
                         <h2 class="h4 mb-2">Standard Screen</h2>
-                        <p class="price h3 mb-3">From £89</p>
-                        <p class="supporting-copy">Best for active hiring teams working through broader applicant pools and needing quicker review support.</p>
+                        <p class="price h3 mb-3">From £99</p>
+                        <p class="supporting-copy">AI-assisted screening for active hiring teams. The most practical option for broader applicant pools and recruiter-ready outputs.</p>
+                        <div class="package-meta">
+                            <div><strong>Screening</strong><span>AI-assisted</span></div>
+                            <div><strong>Shortlist</strong><span>Up to 5 candidates</span></div>
+                            <div><strong>Delivery</strong><span>Within 24 hours</span></div>
+                            <div><strong>Upload</strong><span>ZIP recommended above 50 CVs</span></div>
+                        </div>
                         <ul class="included-list mt-auto">
+                            <li>AI-assisted candidate assessment</li>
                             <li>Ranked shortlist</li>
-                            <li>Interview question suggestions</li>
-                            <li>PDF plus optional CSV shortlist export</li>
-                            <li>Priority turnaround</li>
+                            <li>Candidate reports included</li>
+                            <li>Interview question suggestions included</li>
+                            <li>Priority handling within standard turnaround</li>
                         </ul>
                     </article>
                 </div>
                 <div class="col-md-6 col-xl-3">
-                    <article class="card pricing-card h-100">
+                    <article class="card pricing-card premium h-100">
                         <span class="badge badge-soft align-self-start mb-3">Up to 250 CVs</span>
-                        <h2 class="h4 mb-2">Premium Pack</h2>
-                        <p class="price h3 mb-3">From £129</p>
-                        <p class="supporting-copy">Best for high-volume recruitment campaigns and urgent hiring where batch handling matters.</p>
+                        <h2 class="h4 mb-2">Premium Campaign</h2>
+                        <p class="price h3 mb-3">From £249</p>
+                        <p class="supporting-copy">High-volume screening for larger recruitment campaigns where shortlist depth and faster handling matter.</p>
+                        <div class="package-meta">
+                            <div><strong>Screening</strong><span>AI-assisted</span></div>
+                            <div><strong>Shortlist</strong><span>Up to 10 candidates</span></div>
+                            <div><strong>Delivery</strong><span>Same-day handling where available</span></div>
+                            <div><strong>Upload</strong><span>ZIP upload recommended</span></div>
+                        </div>
                         <ul class="included-list mt-auto">
-                            <li>Ranked shortlist</li>
-                            <li>Interview question suggestions</li>
-                            <li>PDF plus CSV shortlist export</li>
-                            <li>ZIP batch upload support</li>
-                            <li>Fastest turnaround and priority handling</li>
+                            <li>Larger candidate batch handling</li>
+                            <li>Up to 10 shortlisted candidate reports</li>
+                            <li>Same-day review priority</li>
+                            <li>Batch ZIP support</li>
+                            <li>Fast turnaround support</li>
                         </ul>
                     </article>
                 </div>
                 <div class="col-md-6 col-xl-3">
                     <article class="card pricing-card managed h-100">
-                        <span class="badge badge-soft align-self-start mb-3">250+ CVs</span>
-                        <h2 class="h4 mb-2">Managed Screening</h2>
-                        <p class="price h3 mb-3">Custom</p>
-                        <p class="supporting-copy">Designed for larger or ongoing hiring campaigns requiring more hands-on coordination and flexible handling.</p>
+                        <span class="badge badge-warm align-self-start mb-3">Custom handling</span>
+                        <h2 class="h4 mb-2">Custom Screening</h2>
+                        <p class="price h3 mb-3">From £399 <span>/ Custom</span></p>
+                        <p class="supporting-copy">For urgent, specialist, executive, or large-volume hiring campaigns that need agreed handling before screening begins.</p>
+                        <div class="package-meta">
+                            <div><strong>Screening</strong><span>AI-assisted, excellent-first</span></div>
+                            <div><strong>Shortlist</strong><span>Custom agreed size</span></div>
+                            <div><strong>Delivery</strong><span>Priority from 1 hour where agreed</span></div>
+                            <div><strong>Upload</strong><span>ZIP handling and manual coordination</span></div>
+                        </div>
                         <ul class="included-list mt-auto">
-                            <li>Dedicated handling for larger batches</li>
-                            <li>Flexible turnaround planning</li>
-                            <li>Batch ZIP support</li>
-                            <li>Recruiter follow-up support</li>
-                            <li>Custom shortlist sizing</li>
+                            <li>Priority handling</li>
+                            <li>Flexible shortlist sizing</li>
+                            <li>Recruiter coordination</li>
+                            <li>Large batch support</li>
+                            <li>Urgent campaign handling</li>
                         </ul>
                     </article>
                 </div>
@@ -129,6 +166,123 @@
 
             <div class="text-center mt-5">
                 <a class="btn btn-primary btn-lg" href="/submit">Submit Vacancy</a>
+                <p class="supporting-copy mb-0 mt-3">No subscription required. Submit a vacancy and receive confirmation before screening begins.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pb-5">
+        <div class="container">
+            <div class="info-panel">
+                <div class="row g-4">
+                    <div class="col-lg-4">
+                        <h2 class="h4 fw-bold mb-2" style="color:#1e3a5f;">Choosing the right package</h2>
+                        <p class="mb-0">Higher-tier packages support larger shortlists, more candidate reports, tighter handling, and more coordination around the vacancy.</p>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <div class="choice-card">
+                            <strong>Quick Screen</strong>
+                            <span>Smaller focused batches needing a fast first-pass review.</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <div class="choice-card">
+                            <strong>Standard</strong>
+                            <span>Broader AI-assisted candidate review for active hiring.</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <div class="choice-card">
+                            <strong>Premium</strong>
+                            <span>Larger campaigns with deeper shortlist output and quicker handling.</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <div class="choice-card">
+                            <strong>Custom</strong>
+                            <span>Urgent, specialist, executive, or large-volume recruitment support.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pb-5">
+        <div class="container">
+            <div class="info-panel">
+                <div class="row g-4 align-items-start">
+                    <div class="col-lg-3">
+                        <h2 class="h4 fw-bold mb-2" style="color:#1e3a5f;">Package comparison</h2>
+                        <p class="mb-0">A simple operational view of how volume, shortlist depth, screening support, and delivery differ.</p>
+                    </div>
+                    <div class="col-lg-9">
+                        <div class="table-responsive">
+                            <table class="table comparison-table">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Area</th>
+                                    <th scope="col">Quick</th>
+                                    <th scope="col">Standard</th>
+                                    <th scope="col">Premium</th>
+                                    <th scope="col">Custom</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr>
+                                    <th scope="row">CV volume</th>
+                                    <td>Up to 50</td>
+                                    <td>Up to 100</td>
+                                    <td>Up to 250</td>
+                                    <td>Agreed manually</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Shortlist size</th>
+                                    <td>Up to 3</td>
+                                    <td>Up to 5</td>
+                                    <td>Up to 10</td>
+                                    <td>Custom agreed</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Screening style</th>
+                                    <td>Fast first-pass</td>
+                                    <td>AI-assisted</td>
+                                    <td>AI-assisted campaign screening</td>
+                                    <td>AI-assisted excellent-first</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Delivery timing</th>
+                                    <td>Within 24 hours</td>
+                                    <td>Within 24 hours</td>
+                                    <td>Same-day where available</td>
+                                    <td>Priority from 1 hour where agreed</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Upload support</th>
+                                    <td>Separate files allowed</td>
+                                    <td>ZIP recommended above 50 CVs</td>
+                                    <td>ZIP recommended</td>
+                                    <td>ZIP plus coordination</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Candidate reports</th>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Interview questions</th>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                    <td>Included</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -139,19 +293,19 @@
                 <div class="row g-4">
                     <div class="col-lg-4">
                         <h2 class="h4 fw-bold mb-2" style="color:#1e3a5f;">What's included</h2>
-                        <p class="mb-0">Every package is designed to give hiring teams a clear next step after CV review. Package differences are about volume, turnaround, and handling support, not report quality.</p>
+                        <p class="mb-0">Every package is designed to give hiring teams a clear next step after CV review. Package differences are about volume, shortlist depth, turnaround, and handling support, not whether core reports are included.</p>
                     </div>
                     <div class="col-sm-6 col-lg-4">
-                        <strong>Ranked shortlist</strong>
-                        <span>Candidates are reviewed against the vacancy and presented in a practical ranked format.</span>
+                        <strong>Screening summary report</strong>
+                        <span>Receive a recruiter-ready overview of the candidate batch and practical next steps.</span>
+                    </div>
+                    <div class="col-sm-6 col-lg-4">
+                        <strong>Candidate reports</strong>
+                        <span>Each shortlisted candidate receives an individual report, so larger shortlists create more recruiter output.</span>
                     </div>
                     <div class="col-sm-6 col-lg-4">
                         <strong>Interview questions</strong>
                         <span>Receive tailored question suggestions to support structured follow-up interviews.</span>
-                    </div>
-                    <div class="col-sm-6 col-lg-4">
-                        <strong>AI-assisted analysis</strong>
-                        <span>Screening is supported by AI-assisted candidate analysis to reduce repetitive review time.</span>
                     </div>
                     <div class="col-sm-6 col-lg-4">
                         <strong>Human-reviewed output</strong>
@@ -162,8 +316,8 @@
                         <span>Finished reports are provided through a secure access link when ready.</span>
                     </div>
                     <div class="col-sm-6 col-lg-4">
-                        <strong>Recruiter-friendly outputs</strong>
-                        <span>Reports are structured to support shortlisting, follow-up conversations, and practical next steps.</span>
+                        <strong>Recruiter-ready outputs</strong>
+                        <span>Reports are structured to support shortlisting, follow-up conversations, and practical decisions.</span>
                     </div>
                 </div>
             </div>
@@ -175,23 +329,23 @@
             <div class="info-panel">
                 <div class="row g-4 align-items-start">
                     <div class="col-md-3">
-                        <strong>Standard turnaround</strong>
-                        <span>Quick Screen is suited to focused batches where standard review timing is appropriate.</span>
+                        <strong>Quick Screen</strong>
+                        <span>Focused batches receive fast first-pass review within 24 hours.</span>
                     </div>
                     <div class="col-md-3">
-                        <strong>Priority turnaround</strong>
-                        <span>Standard Screen receives priority handling for active vacancies and broader applicant pools.</span>
+                        <strong>Standard Screen</strong>
+                        <span>AI-assisted screening supports broader applicant pools within 24 hours.</span>
                     </div>
                     <div class="col-md-3">
-                        <strong>Fastest handling</strong>
-                        <span>Premium Pack is best for larger campaigns where speed and batch coordination matter.</span>
+                        <strong>Premium Campaign</strong>
+                        <span>Larger batches receive same-day review priority where capacity is available.</span>
                     </div>
                     <div class="col-md-3">
-                        <strong>Custom support</strong>
-                        <span>Managed Screening supports 250+ CVs, flexible shortlist sizing, and more direct coordination.</span>
+                        <strong>Custom Screening</strong>
+                        <span>Urgent or complex campaigns can use priority delivery from 1 hour where agreed.</span>
                     </div>
                 </div>
-                <p class="supporting-copy mb-0 mt-4">Most submissions are completed same day to 24 hours depending on volume. Larger or ongoing campaigns can be planned around the hiring timeline.</p>
+                <p class="supporting-copy mb-0 mt-4">Turnaround depends on candidate volume, shortlist depth, vacancy complexity, and upload readiness. Larger packages cost more because they support more review work, more candidate reports, and tighter operational handling.</p>
             </div>
         </div>
     </section>
@@ -202,7 +356,7 @@
                 <div class="row g-4 align-items-start">
                     <div class="col-lg-4">
                         <h2 class="h4 fw-bold mb-2" style="color:#1e3a5f;">Helpful to know</h2>
-                        <p class="mb-0">A lightweight service for recruiters, agencies, and hiring managers who need practical screening support.</p>
+                        <p class="mb-0">A lightweight managed service for recruiters, agencies, and hiring teams who need practical screening support without a SaaS rollout.</p>
                     </div>
                     <div class="col-sm-6 col-lg-4">
                         <strong>Human-reviewed reports</strong>
@@ -213,12 +367,20 @@
                         <span>Candidate files are submitted through the service form and reports are delivered securely.</span>
                     </div>
                     <div class="col-sm-6 col-lg-4">
-                        <strong>ZIP uploads supported</strong>
-                        <span>Large candidate batches can be uploaded as a ZIP to keep submission simple.</span>
+                        <strong>ZIP uploads for larger batches</strong>
+                        <span>Smaller batches can use separate uploads; larger campaigns work best as ZIP files.</span>
                     </div>
                     <div class="col-sm-6 col-lg-4">
                         <strong>Clarification support</strong>
                         <span>If a vacancy needs extra context, follow-up can be handled without complicated onboarding.</span>
+                    </div>
+                    <div class="col-sm-6 col-lg-4">
+                        <strong>No subscription required</strong>
+                        <span>Submit a vacancy when you need support, then receive confirmation before screening begins.</span>
+                    </div>
+                    <div class="col-sm-6 col-lg-4">
+                        <strong>Built to reduce CV review</strong>
+                        <span>The service is designed to reduce repetitive or biased review time while keeping recruiter judgement central.</span>
                     </div>
                 </div>
             </div>
@@ -230,7 +392,7 @@
     <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
         <div>
             <div class="footer-brand">Recruiter Screening</div>
-            <div>AI-assisted shortlisting for faster, clearer hiring decisions.</div>
+            <div>Managed screening service for recruiters, agencies, and hiring teams.</div>
         </div>
         <div class="d-flex gap-3">
             <a href="/">Home</a>
