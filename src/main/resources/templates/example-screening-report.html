@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Example Recruitment Screening Report</title>
+  <style>
+    :root {
+      --navy: #193a63;
+      --navy-dark: #111c31;
+      --muted: #5f6c7b;
+      --soft: #f3f6fa;
+      --line: #dbe4ee;
+      --green: #2f9a8f;
+      --blue: #1f6feb;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: var(--soft);
+      color: #142033;
+      line-height: 1.55;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 36px 0 46px;
+    }
+    .container {
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 42px;
+    }
+    .brand { font-weight: 800; font-size: 20px; }
+    .nav a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      margin-left: 22px;
+      font-size: 14px;
+    }
+    .eyebrow {
+      color: #bdd2eb;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    h1 {
+      max-width: 780px;
+      font-size: clamp(36px, 5vw, 58px);
+      line-height: 1.02;
+      margin: 0 0 18px;
+      letter-spacing: -0.04em;
+    }
+    .lead {
+      max-width: 760px;
+      color: #e4edf7;
+      font-size: 19px;
+      margin: 0;
+    }
+    .actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-weight: 800;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: #fff; color: var(--navy); }
+    .btn-secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,.75); }
+    main { padding: 42px 0 72px; }
+    .report-card {
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 14px 40px rgba(15, 35, 60, .08);
+      overflow: hidden;
+      border: 1px solid #e3ebf5;
+    }
+    .report-header {
+      padding: 32px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1.4fr .9fr;
+      gap: 28px;
+    }
+    .report-title h2 { margin: 0 0 8px; font-size: 30px; color: var(--navy); }
+    .report-title p { margin: 0; color: var(--muted); }
+    .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .meta {
+      background: #f6f9fc;
+      border: 1px solid #e3ebf5;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .meta span { display: block; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .meta strong { display: block; margin-top: 5px; color: #15233a; }
+    .content { padding: 32px; }
+    .section { margin-bottom: 34px; }
+    .section h3 { margin: 0 0 12px; font-size: 22px; color: var(--navy); }
+    .section p { margin: 0; color: #334155; }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 18px; }
+    .stat { background: #f7fafc; border: 1px solid #e5edf5; border-radius: 14px; padding: 16px; }
+    .stat strong { display: block; font-size: 28px; color: var(--navy); line-height: 1; }
+    .stat span { display: block; margin-top: 8px; color: var(--muted); font-weight: 700; font-size: 13px; }
+    .candidate {
+      border: 1px solid #e1e9f2;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .candidate-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    .candidate h4 { margin: 0; font-size: 20px; color: #142033; }
+    .score { font-weight: 900; color: var(--green); white-space: nowrap; }
+    .badge { display: inline-block; background: #e9f4ff; color: var(--navy); border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 12px; margin-top: 6px; }
+    ul { margin: 14px 0 0 20px; color: #334155; padding: 0; }
+    li { margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid #e1e9f2; border-radius: 14px; overflow: hidden; display: table; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid #e1e9f2; text-align: left; vertical-align: top; }
+    th { background: #f4f8fc; color: var(--navy); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: 0; }
+    .note {
+      background: #f7fafc;
+      border-left: 4px solid var(--green);
+      padding: 16px 18px;
+      border-radius: 12px;
+      color: #334155;
+    }
+    footer {
+      background: var(--navy-dark);
+      color: #e6edf7;
+      padding: 28px 0;
+      font-size: 14px;
+    }
+    @media (max-width: 780px) {
+      .report-header { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .candidate-top { flex-direction: column; }
+      table { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">Recruiter Screening</div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/submit">Submit Vacancy</a>
+        </nav>
+      </div>
+      <div class="eyebrow">Example screening output</div>
+      <h1>Recruitment Screening Report</h1>
+      <p class="lead">A sample batch report showing how screened candidates are summarised, ranked, and prepared for follow-up interview planning.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/submit">Submit Vacancy</a>
+        <a class="btn btn-secondary" href="/sample-reports/screening-report.pdf" target="_blank" rel="noopener">Download PDF sample</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <article class="report-card">
+        <div class="report-header">
+          <div class="report-title">
+            <h2>Candidate Screening Results</h2>
+            <p>Example vacancy: Junior Java Developer · Sector: IT & Technology</p>
+          </div>
+          <div class="meta-grid">
+            <div class="meta"><span>Batch reference</span><strong>Example batch</strong></div>
+            <div class="meta"><span>Scoring method</span><strong>AI-assisted review</strong></div>
+            <div class="meta"><span>Report type</span><strong>Shortlist summary</strong></div>
+            <div class="meta"><span>Data</span><strong>Fictional sample</strong></div>
+          </div>
+        </div>
+
+        <div class="content">
+          <section class="section">
+            <h3>1. Executive summary</h3>
+            <p>The Junior Java Developer role attracted 35 applications, of which 28 were fully analysed. Two candidates were shortlisted based on suitability for the position. The overall talent pool was mixed, with a few strong contenders and a significant number filtered out during the first-pass relevance stage.</p>
+          </section>
+
+          <section class="section">
+            <h3>2. Selection methodology</h3>
+            <p>Candidates were reviewed against the job requirements using an AI-assisted scoring approach. The assessment considered relevant Java development experience, Spring Boot exposure, Agile delivery evidence, testing experience, and role-fit signals found in the submitted CVs.</p>
+          </section>
+
+          <section class="section">
+            <h3>3. Overall totals</h3>
+            <div class="stats">
+              <div class="stat"><strong>35</strong><span>Total submitted</span></div>
+              <div class="stat"><strong>28</strong><span>Total analysed</span></div>
+              <div class="stat"><strong>2</strong><span>Shortlisted</span></div>
+              <div class="stat"><strong>6</strong><span>Rejected</span></div>
+              <div class="stat"><strong>24</strong><span>Pre-filtered</span></div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3>4. Shortlisted candidates</h3>
+            <div class="candidate">
+              <div class="candidate-top">
+                <div>
+                  <h4>1. Joe Bloggs</h4>
+                  <span class="badge">Strong match</span>
+                </div>
+                <div class="score">80.0 / 100</div>
+              </div>
+              <p>Joe has a strong Java development background with experience in Spring Boot and AWS. He appears well-suited for the Junior Java Developer role, with the main risk being limited evidence of large-scale enterprise systems exposure.</p>
+              <ul>
+                <li>Built Spring Boot services for onboarding and payments.</li>
+                <li>Improved API response times through query tuning and caching.</li>
+                <li>Wrote unit and integration tests using JUnit and Mockito.</li>
+                <li><a href="candidate-report-joe-bloggs.html">View example candidate report</a></li>
+              </ul>
+            </div>
+            <div class="candidate">
+              <div class="candidate-top">
+                <div>
+                  <h4>2. Kenechi Nwaki</h4>
+                  <span class="badge">Good match</span>
+                </div>
+                <div class="score">65.0 / 100</div>
+              </div>
+              <p>The candidate shows strong Java REST API and cloud deployment experience, but there are some gaps around Agile ceremony evidence and application enhancement experience that should be tested at interview.</p>
+              <ul>
+                <li>Relevant Java RESTful API development experience.</li>
+                <li>Cloud deployment exposure using AWS and Azure.</li>
+                <li>Some follow-up needed around Agile participation and post-release support.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3>5. Candidates not shortlisted</h3>
+            <table>
+              <thead>
+                <tr><th>Candidate</th><th>Score</th><th>Reason</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Amina Bello</td><td>35.0 / 100</td><td>Strong mobile development background, but insufficient Java and enterprise systems evidence for this vacancy.</td></tr>
+                <tr><td>Thomas Reed</td><td>26.7 / 100</td><td>Solid DevOps and cloud experience, but missing foundational Java programming evidence required for the role.</td></tr>
+                <tr><td>Priya Shah</td><td>21.7 / 100</td><td>Full-stack capabilities present, but core Java development evidence did not align closely enough with the vacancy.</td></tr>
+                <tr><td>Olivia Grant</td><td>8.3 / 100</td><td>Finance background with no clear software engineering or Java development experience.</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="section">
+            <h3>6. Recommended next steps</h3>
+            <ul>
+              <li>Schedule interviews with the shortlisted candidates.</li>
+              <li>Use the candidate reports to guide role-fit and technical interview questions.</li>
+              <li>Consider further outreach if a larger shortlist is required.</li>
+            </ul>
+          </section>
+
+          <section class="section">
+            <div class="note">
+              This example uses fictional candidate data for demonstration purposes. Scores and recommendations are intended as decision-support information and should not be used as the sole basis for employment decisions.
+            </div>
+          </section>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">Recruiter Screening · Example report page · AI-assisted shortlisting with human review.</div>
+  </footer>
+</body>
+</html>

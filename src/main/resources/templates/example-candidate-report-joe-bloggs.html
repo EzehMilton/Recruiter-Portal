@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Example Candidate Interview Report</title>
+  <style>
+    :root {
+      --navy: #193a63;
+      --navy-dark: #111c31;
+      --muted: #5f6c7b;
+      --soft: #f3f6fa;
+      --line: #dbe4ee;
+      --green: #2f9a8f;
+      --amber: #b7791f;
+      --blue: #1f6feb;
+      --card: #ffffff;
+      --text: #142033;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: var(--soft);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 36px 0 46px;
+    }
+    .container { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 42px; }
+    .brand { font-weight: 800; font-size: 20px; }
+    .nav a { color: #fff; text-decoration: none; font-weight: 700; margin-left: 22px; font-size: 14px; }
+    .eyebrow { color: #bdd2eb; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; margin-bottom: 12px; }
+    h1 { max-width: 850px; font-size: clamp(36px, 5vw, 58px); line-height: 1.02; margin: 0 0 18px; letter-spacing: -0.04em; }
+    .lead { max-width: 780px; color: #e4edf7; font-size: 19px; margin: 0; }
+    .actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 18px; border-radius: 8px; font-weight: 800; text-decoration: none; border: 1px solid transparent; }
+    .btn-primary { background: #fff; color: var(--navy); }
+    .btn-secondary { background: transparent; color: #fff; border-color: rgba(255,255,255,.75); }
+    main { padding: 42px 0 72px; }
+    .report-card { background: var(--card); border-radius: 20px; box-shadow: 0 14px 40px rgba(15, 35, 60, .08); overflow: hidden; border: 1px solid #e3ebf5; }
+    .report-header { padding: 32px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1.25fr .95fr; gap: 28px; }
+    .report-title h2 { margin: 0 0 8px; font-size: 32px; color: var(--navy); letter-spacing: -0.02em; }
+    .report-title p { margin: 0; color: var(--muted); }
+    .status-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 11px; font-weight: 800; font-size: 12px; background: #e9f4ff; color: var(--navy); }
+    .pill.green { background: #e8f7f4; color: #186b64; }
+    .pill.amber { background: #fff5df; color: #8a5a12; }
+    .score-card { background: #f6f9fc; border: 1px solid #e3ebf5; border-radius: 16px; padding: 22px; }
+    .score-card span { display: block; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+    .score-card strong { display: block; margin-top: 8px; font-size: 46px; line-height: 1; color: var(--green); letter-spacing: -0.04em; }
+    .score-card p { margin: 10px 0 0; color: var(--muted); }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .meta { background: #f6f9fc; border: 1px solid #e3ebf5; border-radius: 12px; padding: 12px; }
+    .meta span { display: block; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .meta strong { display: block; margin-top: 5px; color: #15233a; }
+    .content { padding: 32px; }
+    .section { margin-bottom: 34px; }
+    .section h3 { margin: 0 0 12px; font-size: 22px; color: var(--navy); }
+    .section p { margin: 0; color: #334155; }
+    .skills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .skill { background: #eef5fd; color: var(--navy); border: 1px solid #d8e7f7; border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 800; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .panel { border: 1px solid #e1e9f2; border-radius: 16px; padding: 20px; background: #fff; }
+    .panel h4 { margin: 0 0 12px; font-size: 18px; color: #142033; }
+    ul { margin: 14px 0 0 20px; color: #334155; padding: 0; }
+    li { margin: 8px 0; }
+    .strength li::marker { color: var(--green); }
+    .risk li::marker { color: var(--amber); }
+    .fit { background: #f7fafc; border-left: 4px solid var(--green); padding: 18px 20px; border-radius: 14px; color: #334155; }
+    .question { border: 1px solid #e1e9f2; border-radius: 16px; padding: 20px; margin-bottom: 16px; background: #fff; }
+    .question-top { display: flex; gap: 14px; align-items: flex-start; }
+    .qnum { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #e9f4ff; color: var(--navy); font-weight: 900; }
+    .question h4 { margin: 3px 0 10px; font-size: 18px; color: #142033; }
+    .guide { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #f6f9fc; border: 1px solid #e4edf7; }
+    .guide strong { display: block; color: var(--navy); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; margin-bottom: 6px; }
+    .followups { margin-top: 12px; }
+    .followups strong { color: var(--navy); font-size: 13px; }
+    .note { background: #f7fafc; border-left: 4px solid var(--green); padding: 16px 18px; border-radius: 12px; color: #334155; }
+    footer { background: var(--navy-dark); color: #e6edf7; padding: 28px 0; font-size: 14px; }
+    footer a { color: #e6edf7; }
+    @media (max-width: 840px) {
+      .report-header { grid-template-columns: 1fr; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .question-top { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">Recruiter Screening</div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/submit">Submit Vacancy</a>
+        </nav>
+      </div>
+      <div class="eyebrow">Example candidate output</div>
+      <h1>Candidate Interview Report</h1>
+      <p class="lead">A sample candidate report showing how a shortlisted applicant is summarised, risk-checked, and prepared for first-round interview follow-up.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/submit">Submit Vacancy</a>
+        <a class="btn btn-secondary" href="/sample-reports/candidate-report-joe-bloggs.pdf" target="_blank" rel="noopener">Download PDF sample</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <article class="report-card">
+        <div class="report-header">
+          <div class="report-title">
+            <h2>Joe Bloggs</h2>
+            <p>Example shortlisted candidate · Junior Java Developer</p>
+            <div class="status-row">
+              <span class="pill green">Strong match</span>
+              <span class="pill">Shortlisted</span>
+              <span class="pill">Human-reviewed sample</span>
+            </div>
+          </div>
+          <div class="score-card">
+            <span>Overall match score</span>
+            <strong>80 / 100</strong>
+            <p>High-confidence fit for first-round interview consideration.</p>
+          </div>
+        </div>
+
+        <div class="content">
+          <section class="section">
+            <h3>1. Candidate summary</h3>
+            <p>Joe Bloggs is a Junior Java Developer with a solid foundation in application development and a clear interest in expanding his technical expertise. He has experience working within Agile frameworks, contributing to feature development, enhancing existing applications, and writing clean, maintainable code.</p>
+            <div class="meta-grid">
+              <div class="meta"><span>Estimated experience</span><strong>Not determined</strong></div>
+              <div class="meta"><span>Assessment method</span><strong>AI-assisted review</strong></div>
+              <div class="meta"><span>Confidence</span><strong>High</strong></div>
+            </div>
+            <div class="skills">
+              <span class="skill">Java</span>
+              <span class="skill">Spring</span>
+              <span class="skill">Spring Boot</span>
+              <span class="skill">SQL</span>
+              <span class="skill">AWS</span>
+              <span class="skill">Docker</span>
+              <span class="skill">Microservices</span>
+              <span class="skill">REST APIs</span>
+              <span class="skill">CI/CD</span>
+              <span class="skill">Agile</span>
+            </div>
+          </section>
+
+          <section class="section two-col">
+            <div class="panel">
+              <h4>2. Strengths</h4>
+              <ul class="strength">
+                <li>Demonstrates proficiency in Java and related technologies relevant to the role.</li>
+                <li>Experience in Agile delivery teams suggests adaptability and collaborative working habits.</li>
+                <li>Evidence of clean, efficient coding practice aligned with maintainable software delivery.</li>
+                <li>Familiarity with unit testing and automated testing practices.</li>
+              </ul>
+            </div>
+            <div class="panel">
+              <h4>3. Gaps / risks to validate</h4>
+              <ul class="risk">
+                <li>Limited exposure to large-scale enterprise systems may affect immediate contribution to complex projects.</li>
+                <li>Technical documentation experience may need further validation during interview.</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3>4. Role fit summary</h3>
+            <div class="fit">
+              With a match score of <strong>80/100</strong>, Daniel shows strong alignment with the role’s core responsibilities, including application development, application enhancement, and Java-based backend delivery. His relative inexperience with larger enterprise systems should be explored during interview, but the profile is strong enough to progress.
+            </div>
+          </section>
+
+          <section class="section">
+            <h3>5. First interview questions</h3>
+
+            <div class="question">
+              <div class="question-top">
+                <div class="qnum">1</div>
+                <div>
+                  <h4>Can you describe a project where you used Java to develop an application? What challenges did you face?</h4>
+                  <div class="guide">
+                    <strong>Answer guide</strong>
+                    A strong answer should include a specific application example, the challenges faced, how they were overcome, and the outcome of the work.
+                  </div>
+                  <div class="followups">
+                    <strong>Follow-up probes</strong>
+                    <ul>
+                      <li>What specific Java technologies did you use?</li>
+                      <li>How did you ensure the code was maintainable and efficient?</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question">
+              <div class="question-top">
+                <div class="qnum">2</div>
+                <div>
+                  <h4>What is your experience with Agile methodologies, and how do you think Agile benefits software development?</h4>
+                  <div class="guide">
+                    <strong>Answer guide</strong>
+                    A solid response should explain Agile principles, benefits observed in practice, and the candidate’s own contribution in an Agile environment.
+                  </div>
+                  <div class="followups">
+                    <strong>Follow-up probes</strong>
+                    <ul>
+                      <li>Can you describe your role in an Agile ceremony?</li>
+                      <li>What challenges have you encountered while working in an Agile team?</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question">
+              <div class="question-top">
+                <div class="qnum">3</div>
+                <div>
+                  <h4>How do you approach writing technical documentation? Can you give an example?</h4>
+                  <div class="guide">
+                    <strong>Answer guide</strong>
+                    A good answer should show why documentation matters and provide a concrete example of a document, process, or handover note the candidate has created.
+                  </div>
+                  <div class="followups">
+                    <strong>Follow-up probes</strong>
+                    <ul>
+                      <li>What tools have you used for documentation?</li>
+                      <li>How do you make sure your documentation is clear and concise?</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question">
+              <div class="question-top">
+                <div class="qnum">4</div>
+                <div>
+                  <h4>What steps do you take to ensure the code you write is clean and efficient?</h4>
+                  <div class="guide">
+                    <strong>Answer guide</strong>
+                    An effective answer should mention coding standards, code reviews, refactoring, testing, and examples of improving code quality.
+                  </div>
+                  <div class="followups">
+                    <strong>Follow-up probes</strong>
+                    <ul>
+                      <li>What does clean code mean to you?</li>
+                      <li>How do you handle feedback from code reviews?</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="question">
+              <div class="question-top">
+                <div class="qnum">5</div>
+                <div>
+                  <h4>Can you share your experience with unit testing and automated testing? Why is it important?</h4>
+                  <div class="guide">
+                    <strong>Answer guide</strong>
+                    A strong answer should discuss specific testing frameworks used, testing practices followed, and how testing supports software quality.
+                  </div>
+                  <div class="followups">
+                    <strong>Follow-up probes</strong>
+                    <ul>
+                      <li>How do you decide what to test?</li>
+                      <li>Can you describe a time when testing uncovered a critical issue?</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="note">
+              This is a fictional sample report for demonstration purposes. It shows the type of candidate-level output that can be delivered after a vacancy and CV batch have been reviewed.
+            </div>
+          </section>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <strong>Recruiter Screening</strong><br />
+      AI-assisted shortlisting for faster, clearer hiring decisions. · <a href="/sample-reports/screening-report.html">View batch screening example</a>
+    </div>
+  </footer>
+</body>
+</html>

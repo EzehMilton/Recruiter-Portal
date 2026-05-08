@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Submit Vacancy - Recruiter Screening</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background:#f0f2f5; color:#172033; line-height:1.6; }
+        .top { background:#1e3a5f; color:#fff; padding:1.25rem 0; }
+        .top a { color:rgba(255,255,255,.88); font-weight:600; text-decoration:none; }
+        .top a:hover { color:#fff; }
+        .brand-title { color:#fff; font-weight:700; font-size:1.15rem; text-decoration:none; }
+        .brand-subtitle { color:#b9d7ef; font-size:.9rem; }
+        .card { border:0; border-radius:1rem; box-shadow:0 2px 16px rgba(0,0,0,.06); }
+        .form-label { font-weight:700; color:#1e3a5f; margin-bottom:.45rem; }
+        .form-label.required::after { content:" *"; color:#b42318; }
+        .form-control, .form-select { border-color:#d9e2ec; border-radius:.55rem; }
+        .form-control:focus, .form-select:focus { border-color:#2d6a9f; box-shadow:0 0 0 .2rem rgba(45,106,159,.16); }
+        .form-text { color:#516070; margin-top:.4rem; }
+        .section-heading { border-bottom:1px solid #e5eaf0; margin-bottom:1.5rem; padding-bottom:1rem; }
+        .section-heading h2 { color:#1e3a5f; font-weight:700; }
+        .btn-primary { background:#1e3a5f; border-color:#1e3a5f; font-weight:700; border-radius:.55rem; }
+        .btn-primary:hover { background:#2d6a9f; border-color:#2d6a9f; }
+        .package-card { border:1px solid #d9e2ec; border-radius:1rem; padding:1.15rem; height:100%; background:#fff; cursor:pointer; transition:none; }
+        .package-card strong { color:#172033; display:block; margin-bottom:.15rem; }
+        .package-card span { color:#516070; }
+        .form-check-input:checked + .package-card { border-color:#1e3a5f; background:#f7fbff; box-shadow:inset 0 0 0 2px #1e3a5f, 0 4px 18px rgba(30,58,95,.1); }
+        .form-check-input:checked + .package-card::after { content:"Selected"; display:inline-block; margin-top:.8rem; border-radius:999px; background:#1e3a5f; color:#fff; font-size:.78rem; font-weight:700; padding:.2rem .55rem; }
+        .hidden-radio { position:absolute; opacity:0; }
+        .hidden-radio:focus-visible + .package-card { outline:3px solid rgba(45,106,159,.28); outline-offset:3px; }
+        .segmented-control { display:flex; gap:.5rem; background:#eef3f8; border-radius:.8rem; padding:.35rem; }
+        .segmented-control label { flex:1; text-align:center; border-radius:.6rem; padding:.7rem .85rem; color:#1e3a5f; font-weight:700; cursor:pointer; }
+        .segmented-control input { position:absolute; opacity:0; }
+        .segmented-control input:checked + span { background:#fff; box-shadow:0 1px 8px rgba(30,58,95,.1); }
+        .segmented-control span { display:block; border-radius:.55rem; padding:.25rem; }
+        .upload-panel { border:1px solid #e5eaf0; border-radius:1rem; background:#fff; padding:1.25rem; }
+        .trust-note { background:#f7fbff; border:1px solid #d9e9f7; border-radius:.85rem; color:#1e3a5f; padding:1rem; }
+        .reassurance-panel { background:#fff; border:1px solid #e5eaf0; border-radius:1rem; padding:1.25rem; }
+        .reassurance-panel strong { color:#1e3a5f; display:block; margin-bottom:.25rem; }
+        .reassurance-panel span { color:#516070; }
+        @media (max-width: 767.98px) {
+            .top .container { align-items:flex-start !important; gap:1rem; }
+            .segmented-control { flex-direction:column; }
+        }
+    </style>
+</head>
+<body>
+<header class="top">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div>
+            <a class="brand-title" href="/">Recruiter Screening</a>
+            <div class="brand-subtitle">AI-assisted candidate shortlisting for busy hiring teams.</div>
+        </div>
+        <nav class="d-flex gap-3">
+            <a href="/">Home</a>
+            <a href="/pricing">Pricing</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container py-5">
+    <div class="card p-4 p-md-5 mx-auto" style="max-width:980px">
+        <div class="mb-4">
+            <h1 class="h3 mb-2">Submit vacancy</h1>
+            <p class="text-secondary mb-0" th:text="|Share the vacancy details and candidate files. You can upload up to ${maxSeparateCvFiles} separate CV files; use a ZIP for larger batches.|">Share the vacancy details and candidate files. You can upload up to 25 separate CV files; use a ZIP for larger batches.</p>
+            <div class="form-text">All fields are required apart from additional notes.</div>
+        </div>
+
+        <form th:action="@{/submit}" th:object="${submissionForm}" method="post" enctype="multipart/form-data">
+            <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger">Please correct the highlighted fields.</div>
+
+            <section class="mb-5">
+                <div class="section-heading">
+                    <h2 class="h5 mb-1">Choose a screening package</h2>
+                    <p class="text-secondary mb-0">Select the package that matches the size of your candidate batch.</p>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4" th:each="pkg : ${packageTypes}">
+                        <label class="d-block position-relative h-100">
+                            <input class="form-check-input hidden-radio" type="radio" th:field="*{packageType}" th:value="${pkg}" required>
+                            <span class="package-card d-block">
+                                <strong th:text="${pkg.displayName}">Quick Screen</strong>
+                                <span th:text="${pkg.capacity}">Up to 50 CVs</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="text-danger small" th:errors="*{packageType}"></div>
+                </div>
+            </section>
+
+            <section class="mb-5">
+                <div class="section-heading">
+                    <h2 class="h5 mb-1">Vacancy and contact details</h2>
+                    <p class="text-secondary mb-0">These details help prepare the shortlist and contact you when reports are ready.</p>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label required" for="companyName">Company name</label>
+                        <input class="form-control" id="companyName" th:field="*{companyName}" placeholder="Example: Acme Healthcare Ltd" required>
+                        <div class="text-danger small" th:errors="*{companyName}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required" for="contactName">Contact name</label>
+                        <input class="form-control" id="contactName" th:field="*{contactName}" placeholder="Example: Sarah Johnson" required>
+                        <div class="text-danger small" th:errors="*{contactName}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required" for="contactEmail">Contact email</label>
+                        <input class="form-control" id="contactEmail" th:field="*{contactEmail}" type="email" placeholder="name@company.com" required>
+                        <div class="form-text">Confirmation and report updates will be sent here.</div>
+                        <div class="text-danger small" th:errors="*{contactEmail}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required" for="vacancyTitle">Vacancy title</label>
+                        <input class="form-control" id="vacancyTitle" th:field="*{vacancyTitle}" placeholder="Example: Senior Java Developer" required>
+                        <div class="text-danger small" th:errors="*{vacancyTitle}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required" for="industry">Industry / role type</label>
+                        <select class="form-select" id="industry" th:field="*{industry}" required>
+                            <option value="">Select a role type</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Customer Service">Customer Service</option>
+                            <option value="Care">Care</option>
+                            <option value="Retail">Retail</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Administration">Administration</option>
+                            <option value="Education">Education</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <div class="form-text">This helps keep submissions consistent for review and reporting.</div>
+                        <div class="text-danger small" th:errors="*{industry}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label required" for="shortlistSize">Desired shortlist size</label>
+                        <select class="form-select" id="shortlistSize" th:field="*{shortlistSize}" required>
+                            <option value="3">3 candidates</option>
+                            <option value="5">5 candidates</option>
+                            <option value="10">10 candidates</option>
+                        </select>
+                        <div class="form-text">Choose how many candidates you want highlighted first.</div>
+                        <div class="text-danger small" th:errors="*{shortlistSize}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mb-5">
+                <div class="section-heading">
+                    <h2 class="h5 mb-1">Job description</h2>
+                    <p class="text-secondary mb-0">Choose one method: paste the vacancy details or upload the job description document.</p>
+                </div>
+
+                <div class="segmented-control mb-3" role="radiogroup" aria-label="Job description input method">
+                    <label>
+                        <input type="radio" name="jobDescriptionMethod" value="paste" checked>
+                        <span>Paste Job Description</span>
+                    </label>
+                    <label>
+                        <input type="radio" name="jobDescriptionMethod" value="upload" th:attr="data-has-file-error=${#fields.hasErrors('jobDescriptionFile')}">
+                        <span>Upload Job Description File</span>
+                    </label>
+                </div>
+
+                <div id="jobDescriptionPastePanel">
+                    <label class="form-label required" for="jobDescriptionText">Paste job description</label>
+                    <textarea class="form-control" id="jobDescriptionText" rows="10" th:field="*{jobDescriptionText}" placeholder="Paste the full vacancy/job description here, including responsibilities, required skills, experience level, and qualifications."></textarea>
+                    <div class="form-text">Include enough detail to compare candidates against the role. A full vacancy brief usually works best.</div>
+                </div>
+
+                <div class="upload-panel d-none" id="jobDescriptionUploadPanel">
+                    <label class="form-label required" for="jobDescriptionFile">Upload job description file</label>
+                    <input class="form-control" id="jobDescriptionFile" type="file" th:field="*{jobDescriptionFile}" accept=".pdf,.doc,.docx">
+                    <div class="form-text">Accepted formats: PDF, DOC, DOCX. Upload the vacancy/job description document provided by the hiring team.</div>
+                    <div class="trust-note mt-3">Secure file upload. Vacancy documents are used to prepare the candidate shortlist and interview questions.</div>
+                    <div class="text-danger small mt-2" th:errors="*{jobDescriptionFile}"></div>
+                </div>
+                <div class="text-danger small mt-2" th:errors="*{jobDescriptionProvided}"></div>
+            </section>
+
+            <section class="mb-5">
+                <div class="section-heading">
+                    <h2 class="h5 mb-1">Candidate files</h2>
+                    <p class="text-secondary mb-0">Upload CVs as separate files or as a ZIP for larger batches.</p>
+                </div>
+                <div class="upload-panel">
+                    <label class="form-label required" for="cvFiles">CV upload</label>
+                    <input class="form-control" id="cvFiles" type="file" th:field="*{cvFiles}" multiple accept=".pdf,.doc,.docx,.zip" th:attr="data-max-separate-files=${maxSeparateCvFiles}" required>
+                    <div class="form-text" th:text="|Accepted formats: PDF, DOC, DOCX, ZIP. Upload up to ${maxSeparateCvFiles} separate files; use a ZIP for larger candidate batches.|">Accepted formats: PDF, DOC, DOCX, ZIP. Upload up to 25 separate files; use a ZIP for larger candidate batches.</div>
+                    <div class="trust-note mt-3">Secure file upload. Candidate files are reviewed before shortlist reports are delivered.</div>
+                    <div class="text-danger small d-none mt-2" id="cvFileLimitMessage" role="alert"></div>
+                    <div class="text-danger small mt-2" th:errors="*{cvFiles}"></div>
+                </div>
+            </section>
+
+            <section class="mb-4">
+                <div class="row g-4">
+                    <div class="col-12">
+                        <label class="form-label" for="additionalNotes">Additional notes</label>
+                        <textarea class="form-control" id="additionalNotes" rows="4" th:field="*{additionalNotes}" placeholder="Optional: specific skills, certifications, shift patterns, salary context, or hiring priorities."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="reassurance-panel">
+                            <div class="row g-4">
+                                <div class="col-md-4">
+                                    <strong>Confirmation email</strong>
+                                    <span>You will receive confirmation after the vacancy is submitted.</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>Typical 24-hour review</strong>
+                                    <span>Most submissions are reviewed within one working day.</span>
+                                </div>
+                                <div class="col-md-4">
+                                    <strong>Reports checked before delivery</strong>
+                                    <span>Shortlists and interview questions are reviewed before being sent.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" th:field="*{consentAccepted}" required>
+                            <span class="form-check-label">I confirm I have permission to upload and process candidate CVs for this vacancy.</span>
+                        </label>
+                        <div class="text-danger small" th:errors="*{consentAccepted}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <button class="btn btn-primary btn-lg" type="submit">Submit Vacancy</button>
+        </form>
+    </div>
+</main>
+
+<script>
+    const cvFilesInput = document.getElementById('cvFiles');
+    const cvFileLimitMessage = document.getElementById('cvFileLimitMessage');
+    const jobDescriptionText = document.getElementById('jobDescriptionText');
+    const jobDescriptionFile = document.getElementById('jobDescriptionFile');
+    const pastePanel = document.getElementById('jobDescriptionPastePanel');
+    const uploadPanel = document.getElementById('jobDescriptionUploadPanel');
+    const methodInputs = document.querySelectorAll('input[name="jobDescriptionMethod"]');
+
+    function updateCvFileLimitMessage() {
+        const maxSeparateFiles = Number(cvFilesInput.dataset.maxSeparateFiles);
+        const selectedFiles = cvFilesInput.files.length;
+        if (selectedFiles > maxSeparateFiles) {
+            cvFileLimitMessage.textContent = `You selected ${selectedFiles} files. Upload up to ${maxSeparateFiles} separate CV files, or ZIP larger batches before sending.`;
+            cvFileLimitMessage.classList.remove('d-none');
+            cvFilesInput.setCustomValidity(`Upload up to ${maxSeparateFiles} separate CV files, or ZIP larger batches.`);
+        } else {
+            cvFileLimitMessage.textContent = '';
+            cvFileLimitMessage.classList.add('d-none');
+            cvFilesInput.setCustomValidity('');
+        }
+    }
+
+    function setJobDescriptionMethod(method, clearInactive) {
+        const useUpload = method === 'upload';
+        pastePanel.classList.toggle('d-none', useUpload);
+        uploadPanel.classList.toggle('d-none', !useUpload);
+        jobDescriptionText.required = !useUpload;
+        jobDescriptionFile.required = useUpload;
+        if (clearInactive) {
+            if (useUpload) {
+                jobDescriptionText.value = '';
+            } else {
+                jobDescriptionFile.value = '';
+            }
+        }
+    }
+
+    methodInputs.forEach((input) => {
+        input.addEventListener('change', () => setJobDescriptionMethod(input.value, true));
+    });
+
+    const uploadMethodInput = document.querySelector('input[name="jobDescriptionMethod"][value="upload"]');
+    if (uploadMethodInput.dataset.hasFileError === 'true') {
+        uploadMethodInput.checked = true;
+        setJobDescriptionMethod('upload', false);
+    } else {
+        setJobDescriptionMethod('paste', false);
+    }
+
+    cvFilesInput.addEventListener('change', updateCvFileLimitMessage);
+    cvFilesInput.form.addEventListener('submit', updateCvFileLimitMessage);
+</script>
+</body>
+</html>
