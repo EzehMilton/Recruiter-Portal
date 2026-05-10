@@ -3,9 +3,11 @@ package com.recruiter.portal.controller;
 import com.recruiter.portal.entity.Submission;
 import com.recruiter.portal.entity.UploadedFile;
 import com.recruiter.portal.enums.FileCategory;
+import com.recruiter.portal.enums.PackageType;
 import com.recruiter.portal.enums.PaymentStatus;
 import com.recruiter.portal.enums.SubmissionStatus;
 import com.recruiter.portal.repository.UploadedFileRepository;
+import com.recruiter.portal.service.EmailService;
 import com.recruiter.portal.service.FileStorageService;
 import com.recruiter.portal.service.SubmissionService;
 import org.springframework.core.io.Resource;
@@ -18,12 +20,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.zip.ZipEntry;
@@ -34,13 +38,16 @@ public class AdminController {
     private final SubmissionService submissionService;
     private final UploadedFileRepository uploadedFileRepository;
     private final FileStorageService fileStorageService;
+    private final EmailService emailService;
 
     public AdminController(SubmissionService submissionService,
                            UploadedFileRepository uploadedFileRepository,
-                           FileStorageService fileStorageService) {
+                           FileStorageService fileStorageService,
+                           EmailService emailService) {
         this.submissionService = submissionService;
         this.uploadedFileRepository = uploadedFileRepository;
         this.fileStorageService = fileStorageService;
+        this.emailService = emailService;
     }
 
     @GetMapping("/admin/login")
@@ -62,12 +69,18 @@ public class AdminController {
     @GetMapping("/admin/submissions/{id}")
     public String detail(@PathVariable Long id, Model model) {
         Submission submission = submissionService.require(id);
+        Duration deadlineWindow = submission.getPackageType() == PackageType.CUSTOM
+                ? Duration.ofHours(1)
+                : Duration.ofHours(24);
         model.addAttribute("submission", submission);
+        model.addAttribute("submissionDeadline", submission.getCreatedAt().plus(deadlineWindow));
         model.addAttribute("files", submissionService.files(id));
         model.addAttribute("incomingFiles", submissionService.files(id, FileCategory.CV));
         model.addAttribute("reportFiles", submissionService.files(id, FileCategory.GENERATED_REPORT));
         model.addAttribute("statuses", SubmissionStatus.values());
         model.addAttribute("paymentStatuses", PaymentStatus.values());
+        model.addAttribute("emailEnabled", emailService.isEnabled());
+        model.addAttribute("emailMode", emailService.deliveryMode());
         return "admin-submission-detail";
     }
 
@@ -84,20 +97,33 @@ public class AdminController {
     }
 
     @PostMapping("/admin/submissions/{id}/mark-paid")
-    public String markPaid(@PathVariable Long id) {
+    public String markPaid(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         submissionService.markPaid(id);
+        redirectAttributes.addFlashAttribute("paymentMessage", "Submission marked paid manually.");
         return "redirect:/admin/submissions/" + id;
     }
 
     @PostMapping("/admin/submissions/{id}/reports")
-    public String uploadReport(@PathVariable Long id, @RequestParam MultipartFile reportFile) throws IOException {
+    public String uploadReport(@PathVariable Long id,
+                               @RequestParam(required = false) MultipartFile reportFile,
+                               RedirectAttributes redirectAttributes) throws IOException {
+        if (reportFile == null || reportFile.isEmpty()) {
+            redirectAttributes.addFlashAttribute("reportUploadError", "Choose a PDF or CSV report file before uploading.");
+            return "redirect:/admin/submissions/" + id;
+        }
         submissionService.uploadReport(id, reportFile);
+        redirectAttributes.addFlashAttribute("reportUploadSuccess", "Report uploaded successfully.");
         return "redirect:/admin/submissions/" + id;
     }
 
     @PostMapping("/admin/submissions/{id}/send-report-ready")
-    public String sendReportReady(@PathVariable Long id) {
+    public String sendReportReady(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         submissionService.sendReportsReady(id);
+        if (emailService.isEnabled()) {
+            redirectAttributes.addFlashAttribute("emailMessage", "Reports ready email queued for delivery.");
+        } else {
+            redirectAttributes.addFlashAttribute("emailWarning", "Email is disabled. Copy the report link and notify the client manually.");
+        }
         return "redirect:/admin/submissions/" + id;
     }
 
