@@ -15,12 +15,46 @@ spring:
       enabled: true
       max-file-size: 50MB
       max-request-size: 110MB
+  mail:
+    host: ${MAIL_HOST:smtp.resend.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:resend}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+server:
+  tomcat:
+    max-part-count: ${PORTAL_MAX_MULTIPART_PARTS:75}
+
+app:
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  currency: gbp
+  prices:
+    quick-amount-pence: ${STRIPE_QUICK_AMOUNT_PENCE:4900}
+    standard-amount-pence: ${STRIPE_STANDARD_AMOUNT_PENCE:9900}
+    premium-amount-pence: ${STRIPE_PREMIUM_AMOUNT_PENCE:24900}
+    custom-amount-pence: ${STRIPE_CUSTOM_AMOUNT_PENCE:39900}
 
 recruiter:
   portal:
+    public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
     storage-root: uploads
     jd-analysis-enabled: false
-    max-separate-cv-files: ${PORTAL_MAX_SEPARATE_CV_FILES:25}
+    max-separate-cv-files: ${PORTAL_MAX_SEPARATE_CV_FILES:50}
+    email:
+      enabled: ${PORTAL_EMAIL_ENABLED:false}
+      from-address: ${PORTAL_EMAIL_FROM:no-reply@example.com}
+      from-name: ${PORTAL_EMAIL_FROM_NAME:Recruiter Screening}
+      admin-address: ${PORTAL_ADMIN_EMAIL:}
+      reply-to: ${PORTAL_EMAIL_REPLY_TO:}
     admin:
       username: ${PORTAL_ADMIN_USERNAME:admin}
       password: ${PORTAL_ADMIN_PASSWORD:change-me}

@@ -8,6 +8,7 @@ import com.recruiter.portal.enums.PaymentStatus;
 import com.recruiter.portal.enums.SubmissionStatus;
 import com.recruiter.portal.repository.SubmissionRepository;
 import com.recruiter.portal.repository.UploadedFileRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
@@ -27,16 +29,16 @@ public class SubmissionService {
     private final SubmissionRepository submissionRepository;
     private final UploadedFileRepository uploadedFileRepository;
     private final FileStorageService fileStorageService;
-    private final EmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public SubmissionService(SubmissionRepository submissionRepository,
                              UploadedFileRepository uploadedFileRepository,
                              FileStorageService fileStorageService,
-                             EmailService emailService) {
+                             ApplicationEventPublisher eventPublisher) {
         this.submissionRepository = submissionRepository;
         this.uploadedFileRepository = uploadedFileRepository;
         this.fileStorageService = fileStorageService;
-        this.emailService = emailService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -68,8 +70,7 @@ public class SubmissionService {
                 }
             }
         }
-        emailService.sendSubmissionReceivedToAdmin(submission);
-        emailService.sendSubmissionConfirmationToClient(submission);
+        eventPublisher.publishEvent(new SubmissionCreatedEvent(submission.getId()));
         return submission;
     }
 
@@ -93,6 +94,10 @@ public class SubmissionService {
         return uploadedFileRepository.findBySubmissionIdAndFileCategoryOrderByCreatedAtAsc(submissionId, category);
     }
 
+    public boolean hasGeneratedReports(Long submissionId) {
+        return uploadedFileRepository.existsBySubmissionIdAndFileCategory(submissionId, FileCategory.GENERATED_REPORT);
+    }
+
     @Transactional
     public void updateStatus(Long id, SubmissionStatus status) {
         Submission submission = require(id);
@@ -108,8 +113,44 @@ public class SubmissionService {
     @Transactional
     public void markPaid(Long id) {
         Submission submission = require(id);
+        if (submission.getPaymentStatus() == PaymentStatus.PAID) {
+            return;
+        }
         submission.setPaymentStatus(PaymentStatus.PAID);
         submission.setStatus(SubmissionStatus.COMPLETED);
+        submission.setPaidAt(Instant.now());
+        eventPublisher.publishEvent(new PaymentConfirmedEvent(submission.getId()));
+    }
+
+    @Transactional
+    public void recordCheckoutSession(Long id, String checkoutSessionId) {
+        Submission submission = require(id);
+        submission.setStripeCheckoutSessionId(checkoutSessionId);
+        submission.setCheckoutCreatedAt(Instant.now());
+    }
+
+    @Transactional
+    public boolean markPaidFromStripe(Long id,
+                                      String checkoutSessionId,
+                                      String paymentIntentId,
+                                      Long amountPaidPence,
+                                      String currency) {
+        Submission submission = require(id);
+        if (submission.getPaymentStatus() == PaymentStatus.PAID) {
+            return false;
+        }
+        if (!hasGeneratedReports(id)) {
+            throw new IllegalStateException("Cannot mark paid before generated reports are uploaded.");
+        }
+        submission.setPaymentStatus(PaymentStatus.PAID);
+        submission.setStatus(SubmissionStatus.COMPLETED);
+        submission.setStripeCheckoutSessionId(checkoutSessionId);
+        submission.setStripePaymentIntentId(paymentIntentId);
+        submission.setAmountPaidPence(amountPaidPence);
+        submission.setCurrency(currency);
+        submission.setPaidAt(Instant.now());
+        eventPublisher.publishEvent(new PaymentConfirmedEvent(submission.getId()));
+        return true;
     }
 
     @Transactional
@@ -127,8 +168,10 @@ public class SubmissionService {
         }
     }
 
+    @Transactional
     public void sendReportsReady(Long id) {
-        emailService.sendReportsReadyToClient(require(id));
+        require(id);
+        eventPublisher.publishEvent(new ReportsReadyEvent(id));
     }
 
     private void saveFile(Submission submission, MultipartFile file, FileCategory category) throws IOException {

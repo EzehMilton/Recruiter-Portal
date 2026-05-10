@@ -15,6 +15,8 @@
                     <dt class="col-sm-4">Package</dt><dd class="col-sm-8" th:text="${submission.packageType.displayName}"></dd>
                     <dt class="col-sm-4">Shortlist size</dt><dd class="col-sm-8" th:text="${submission.shortlistSize}"></dd>
                     <dt class="col-sm-4">Consent accepted</dt><dd class="col-sm-8" th:text="${submission.consentAccepted ? 'Yes' : 'No'}"></dd>
+                    <dt class="col-sm-4">Time/Date of submission</dt><dd class="col-sm-8" th:text="${#temporals.format(submission.createdAt, 'yyyy-MM-dd HH:mm')}"></dd>
+                    <dt class="col-sm-4">Deadline</dt><dd class="col-sm-8" th:text="${#temporals.format(submissionDeadline, 'yyyy-MM-dd HH:mm')}"></dd>
                     <dt class="col-sm-4">Report link</dt><dd class="col-sm-8"><a th:href="@{/reports/{token}(token=${submission.accessToken})}" target="_blank" th:text="@{/reports/{token}(token=${submission.accessToken})}"></a></dd>
                 </dl>
             </div>
@@ -27,17 +29,19 @@
         </div>
         <div class="col-lg-4">
             <div class="card p-4 mb-4"><h2 class="h5">Status</h2><p><span class="badge text-bg-secondary" th:text="${submission.status}"></span> <span class="badge text-bg-info" th:text="${submission.paymentStatus}"></span></p>
+                <div class="alert alert-success py-2" th:if="${paymentMessage}" th:text="${paymentMessage}"></div>
                 <div class="d-grid gap-2">
                     <form th:action="@{/admin/submissions/{id}/status(id=${submission.id})}" method="post"><input type="hidden" name="status" value="REVIEWING"><button class="btn btn-outline-primary w-100">Mark as reviewing</button></form>
                     <form th:action="@{/admin/submissions/{id}/status(id=${submission.id})}" method="post"><input type="hidden" name="status" value="PROCESSING"><button class="btn btn-outline-primary w-100">Mark as processing</button></form>
                     <form th:action="@{/admin/submissions/{id}/status(id=${submission.id})}" method="post"><input type="hidden" name="status" value="REPORTS_READY"><button class="btn btn-outline-primary w-100">Mark reports ready</button></form>
                     <form th:action="@{/admin/submissions/{id}/status(id=${submission.id})}" method="post"><input type="hidden" name="status" value="PAYMENT_PENDING"><button class="btn btn-outline-primary w-100">Mark payment pending</button></form>
-                    <form th:action="@{/admin/submissions/{id}/mark-paid(id=${submission.id})}" method="post"><button class="btn btn-primary w-100">Mark paid</button></form>
+                    <form th:action="@{/admin/submissions/{id}/mark-paid(id=${submission.id})}" method="post"><button class="btn btn-outline-danger w-100">Admin override: mark paid manually</button></form>
                     <form th:action="@{/admin/submissions/{id}/send-report-ready(id=${submission.id})}" method="post"><button class="btn btn-outline-secondary w-100">Send report ready email</button></form>
                 </div>
             </div>
-            <div class="card p-4 mb-4"><h2 class="h5">Stripe payment link</h2><form th:action="@{/admin/submissions/{id}/payment-link(id=${submission.id})}" method="post"><input class="form-control mb-2" name="stripePaymentLink" th:value="${submission.stripePaymentLink}" placeholder="https://buy.stripe.com/..."><button class="btn btn-primary w-100">Save payment link</button></form></div>
-            <div class="card p-4"><h2 class="h5">Upload generated report</h2><form th:action="@{/admin/submissions/{id}/reports(id=${submission.id})}" method="post" enctype="multipart/form-data"><input class="form-control mb-2" type="file" name="reportFile" accept=".pdf,.csv"><button class="btn btn-primary w-100">Upload report</button></form><p class="form-text mb-0">Upload shortlist PDF, interview questions PDF, or ranking CSV.</p></div>
+            <div class="card p-4 mb-4"><h2 class="h5">Email delivery</h2><p class="form-text mb-2">Mode: <span th:text="${emailMode}">Logging</span></p><div class="alert alert-success py-2" th:if="${emailMessage}" th:text="${emailMessage}"></div><div class="alert alert-warning py-2" th:if="${emailWarning}" th:text="${emailWarning}"></div><p class="alert alert-warning py-2" th:if="${emailEnabled == false}">Email is disabled. Copy the report link and notify the client manually.</p></div>
+            <div class="card p-4 mb-4"><h2 class="h5">Manual payment fallback</h2><p class="form-text">Normal payment now uses automatic Stripe Checkout from the client report page. Use this only for legacy links or exceptional manual handling.</p><form th:action="@{/admin/submissions/{id}/payment-link(id=${submission.id})}" method="post"><input class="form-control mb-2" name="stripePaymentLink" th:value="${submission.stripePaymentLink}" placeholder="Legacy Stripe payment link"><button class="btn btn-outline-secondary w-100">Save legacy link</button></form></div>
+            <div class="card p-4"><h2 class="h5">Upload generated report</h2><div class="alert alert-danger py-2" th:if="${reportUploadError}" th:text="${reportUploadError}"></div><div class="alert alert-success py-2" th:if="${reportUploadSuccess}" th:text="${reportUploadSuccess}"></div><form th:action="@{/admin/submissions/{id}/reports(id=${submission.id})}" method="post" enctype="multipart/form-data"><input class="form-control mb-2" type="file" name="reportFile" accept=".pdf,.csv" required><button class="btn btn-primary w-100">Upload report</button></form><p class="form-text mb-0">Upload shortlist PDF, interview questions PDF, or ranking CSV.</p></div>
         </div>
     </div>
 </main></body>

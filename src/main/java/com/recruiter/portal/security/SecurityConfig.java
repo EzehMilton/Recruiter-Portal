@@ -24,6 +24,7 @@ public class SecurityConfig {
                                 "/submit",
                                 "/submission/success/**",
                                 "/reports/**",
+                                "/webhooks/stripe",
                                 "/example-screening-report.html",
                                 "/example-candidate-report-joe-bloggs.html",
                                 "/admin/login"
@@ -31,6 +32,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll()
                 )
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/webhooks/stripe"))
                 .formLogin(form -> form
                         .loginPage("/admin/login")
                         .loginProcessingUrl("/admin/login")

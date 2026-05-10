@@ -10,5 +10,6 @@ import java.util.Optional;
 public interface UploadedFileRepository extends JpaRepository<UploadedFile, Long> {
     List<UploadedFile> findBySubmissionIdOrderByCreatedAtAsc(Long submissionId);
     List<UploadedFile> findBySubmissionIdAndFileCategoryOrderByCreatedAtAsc(Long submissionId, FileCategory fileCategory);
+    boolean existsBySubmissionIdAndFileCategory(Long submissionId, FileCategory fileCategory);
     Optional<UploadedFile> findByIdAndSubmissionIdAndFileCategory(Long id, Long submissionId, FileCategory fileCategory);
 }

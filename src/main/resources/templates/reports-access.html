@@ -1,5 +1,51 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reports</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><style>body{background:#f0f2f5}.top{background:#1e3a5f;color:#fff;padding:1.25rem 0}.card{border:0;border-radius:1rem;box-shadow:0 2px 16px rgba(0,0,0,.06)}.btn-primary{background:#1e3a5f;border-color:#1e3a5f;font-weight:600;border-radius:.5rem}</style></head>
-<body><header class="top"><div class="container"><a class="text-white text-decoration-none fw-bold" href="/">Recruiter Portal</a></div></header><main class="container py-5"><div class="card p-5 mx-auto" style="max-width:760px"><h1 class="h3">Your reports are ready</h1><p class="lead mb-1" th:text="${submission.vacancyTitle}">Vacancy title</p><p class="text-secondary" th:text="${submission.packageType.displayName}">Package</p><div th:if="${submission.paymentStatus.name() != 'PAID'}"><p>Payment is required before downloads are available.</p><a th:if="${submission.stripePaymentLink}" class="btn btn-primary" th:href="${submission.stripePaymentLink}">Pay with Stripe</a><p th:unless="${submission.stripePaymentLink}" class="alert alert-info mb-0">Payment instructions will be provided by email.</p></div><div th:if="${submission.paymentStatus.name() == 'PAID'}"><p>Payment confirmed. Download your reports below.</p><div class="d-grid gap-2"><a class="btn btn-primary" th:each="file : ${reportFiles}" th:href="@{/reports/{token}/files/{fileId}(token=${submission.accessToken},fileId=${file.id})}" th:text="${file.originalFilename}">Download report</a></div></div></div></main></body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reports</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body{background:#f0f2f5;color:#172033}.top{background:#1e3a5f;color:#fff;padding:1.25rem 0}.card{border:0;border-radius:1rem;box-shadow:0 2px 16px rgba(0,0,0,.06)}.btn-primary{background:#1e3a5f;border-color:#1e3a5f;font-weight:600;border-radius:.5rem}.supporting-copy{color:#516070}
+    </style>
+</head>
+<body>
+<header class="top"><div class="container"><a class="text-white text-decoration-none fw-bold" href="/">Recruiter Portal</a></div></header>
+<main class="container py-5">
+    <div class="card p-4 p-md-5 mx-auto" style="max-width:760px">
+        <h1 class="h3">Your reports are ready</h1>
+        <p class="lead mb-1" th:text="${submission.vacancyTitle}">Vacancy title</p>
+        <p class="text-secondary mb-4" th:text="${submission.packageType.displayName}">Package</p>
+
+        <div class="alert alert-info" th:if="${paymentSuccess and submission.paymentStatus.name() != 'PAID'}">
+            Payment received. We are confirming it with Stripe. Refresh this page in a moment if downloads do not appear immediately.
+        </div>
+        <div class="alert alert-warning" th:if="${paymentCancelled}">
+            Payment was cancelled. You can restart payment when ready.
+        </div>
+        <div class="alert alert-danger" th:if="${checkoutError}" th:text="${checkoutError}"></div>
+
+        <div th:if="${submission.paymentStatus.name() != 'PAID'}">
+            <div th:if="${hasReports}">
+                <p class="mb-2">Payment is required before downloads are available.</p>
+                <p class="supporting-copy mb-3">Amount due: <strong th:text="${paymentAmount}">GBP 99.00</strong></p>
+                <form th:action="@{/reports/{token}/checkout(token=${submission.accessToken})}" method="post">
+                    <button class="btn btn-primary btn-lg" type="submit">Pay securely with Stripe</button>
+                </form>
+                <p class="form-text mt-3 mb-0">Downloads unlock automatically after Stripe confirms payment.</p>
+            </div>
+            <div th:unless="${hasReports}">
+                <p class="alert alert-info mb-0">Reports are not available yet. You will be able to pay once reports have been uploaded.</p>
+            </div>
+        </div>
+
+        <div th:if="${submission.paymentStatus.name() == 'PAID'}">
+            <p>Payment confirmed. Download your reports below.</p>
+            <div class="d-grid gap-2">
+                <a class="btn btn-primary" th:each="file : ${reportFiles}" th:href="@{/reports/{token}/files/{fileId}(token=${submission.accessToken},fileId=${file.id})}" th:text="${file.originalFilename}">Download report</a>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
 </html>

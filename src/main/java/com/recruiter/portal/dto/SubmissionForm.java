@@ -12,7 +12,7 @@ import java.util.List;
 
 public class SubmissionForm {
     @NotNull
-    private PackageType packageType;
+    private PackageType packageType = PackageType.STANDARD;
     @NotBlank
     private String companyName;
     @NotBlank
@@ -27,7 +27,7 @@ public class SubmissionForm {
     private String jobDescriptionText;
     private MultipartFile jobDescriptionFile;
     @NotNull
-    private Integer shortlistSize;
+    private Integer shortlistSize = 5;
     private List<MultipartFile> cvFiles = new ArrayList<>();
     private String additionalNotes;
     @AssertTrue(message = "You must confirm permission to upload and process candidate CVs for this vacancy.")

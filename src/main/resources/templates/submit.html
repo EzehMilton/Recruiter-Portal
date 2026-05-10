@@ -25,6 +25,9 @@
         .package-card { border:1px solid #d9e2ec; border-radius:1rem; padding:1.15rem; height:100%; background:#fff; cursor:pointer; transition:none; }
         .package-card strong { color:#172033; display:block; margin-bottom:.15rem; }
         .package-card span { color:#516070; }
+        .package-price { color:#1e3a5f; font-weight:800; font-size:1.05rem; margin:.45rem 0 .15rem; }
+        .package-description { color:#516070; font-size:.92rem; margin:0; }
+        .recommended-badge { display:inline-block; border-radius:999px; background:#e8f2fb; color:#1e3a5f; font-size:.76rem; font-weight:800; padding:.18rem .5rem; margin-bottom:.55rem; }
         .form-check-input:checked + .package-card { border-color:#1e3a5f; background:#f7fbff; box-shadow:inset 0 0 0 2px #1e3a5f, 0 4px 18px rgba(30,58,95,.1); }
         .form-check-input:checked + .package-card::after { content:"Selected"; display:inline-block; margin-top:.8rem; border-radius:999px; background:#1e3a5f; color:#fff; font-size:.78rem; font-weight:700; padding:.2rem .55rem; }
         .hidden-radio { position:absolute; opacity:0; }
@@ -36,6 +39,10 @@
         .segmented-control span { display:block; border-radius:.55rem; padding:.25rem; }
         .upload-panel { border:1px solid #e5eaf0; border-radius:1rem; background:#fff; padding:1.25rem; }
         .trust-note { background:#f7fbff; border:1px solid #d9e9f7; border-radius:.85rem; color:#1e3a5f; padding:1rem; }
+        .package-summary { background:#f7fbff; border:1px solid #d9e9f7; border-radius:1rem; padding:1.25rem; }
+        .package-summary strong { color:#1e3a5f; }
+        .custom-panel { background:#fffaf0; border:1px solid #f2d39b; border-radius:1rem; padding:1.25rem; }
+        .custom-panel h3 { color:#1e3a5f; font-size:1rem; font-weight:800; }
         .reassurance-panel { background:#fff; border:1px solid #e5eaf0; border-radius:1rem; padding:1.25rem; }
         .reassurance-panel strong { color:#1e3a5f; display:block; margin-bottom:.25rem; }
         .reassurance-panel span { color:#516070; }
@@ -76,16 +83,35 @@
                     <p class="text-secondary mb-0">Select the package that matches the size of your candidate batch.</p>
                 </div>
                 <div class="row g-3">
-                    <div class="col-md-4" th:each="pkg : ${packageTypes}">
+                    <div class="col-md-6 col-lg-3" th:each="pkg : ${packageTypes}">
                         <label class="d-block position-relative h-100">
                             <input class="form-check-input hidden-radio" type="radio" th:field="*{packageType}" th:value="${pkg}" required>
                             <span class="package-card d-block">
+                                <span class="recommended-badge" th:if="${pkg.recommended}">Recommended</span>
                                 <strong th:text="${pkg.displayName}">Quick Screen</strong>
                                 <span th:text="${pkg.capacity}">Up to 50 CVs</span>
+                                <span class="package-price d-block" th:text="${pkg.price}">From £99</span>
+                                <span class="package-description d-block" th:text="${pkg.description}">AI-assisted screening for typical hiring rounds.</span>
                             </span>
                         </label>
                     </div>
                     <div class="text-danger small" th:errors="*{packageType}"></div>
+                </div>
+                <div class="package-summary mt-4" id="packageSummary" aria-live="polite">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <strong>Package</strong>
+                            <div id="summaryPackageName">Standard Screen</div>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Includes</strong>
+                            <div id="summaryIncludes">Screening report, candidate reports, interview questions, secure delivery.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Handling</strong>
+                            <div id="summaryHandling">AI-assisted screening delivered within 24 hours.</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -136,12 +162,13 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label required" for="shortlistSize">Desired shortlist size</label>
-                        <select class="form-select" id="shortlistSize" th:field="*{shortlistSize}" required>
+                        <select class="form-select" id="shortlistSize" th:field="*{shortlistSize}" th:attr="data-selected-value=*{shortlistSize}" required>
                             <option value="3">3 candidates</option>
                             <option value="5">5 candidates</option>
+                            <option value="7">7 candidates</option>
                             <option value="10">10 candidates</option>
                         </select>
-                        <div class="form-text">Choose how many candidates you want highlighted first.</div>
+                        <div class="form-text" id="shortlistHelper">Standard Screen includes up to 5 shortlisted candidates.</div>
                         <div class="text-danger small" th:errors="*{shortlistSize}"></div>
                     </div>
                 </div>
@@ -183,20 +210,26 @@
             <section class="mb-5">
                 <div class="section-heading">
                     <h2 class="h5 mb-1">Candidate files</h2>
-                    <p class="text-secondary mb-0">Upload CVs as separate files or as a ZIP for larger batches.</p>
+                    <p class="text-secondary mb-0" id="candidateSectionIntro">Upload CVs as separate files or as a ZIP for larger batches.</p>
                 </div>
                 <div class="upload-panel">
                     <label class="form-label required" for="cvFiles">CV upload</label>
                     <input class="form-control" id="cvFiles" type="file" th:field="*{cvFiles}" multiple accept=".pdf,.doc,.docx,.zip" th:attr="data-max-separate-files=${maxSeparateCvFiles}" required>
-                    <div class="form-text" th:text="|Accepted formats: PDF, DOC, DOCX, ZIP. Upload up to ${maxSeparateCvFiles} separate files; use a ZIP for larger candidate batches.|">Accepted formats: PDF, DOC, DOCX, ZIP. Upload up to 25 separate files; use a ZIP for larger candidate batches.</div>
-                    <div class="trust-note mt-3">Secure file upload. Candidate files are reviewed before shortlist reports are delivered.</div>
-                    <div class="text-danger small d-none mt-2" id="cvFileLimitMessage" role="alert"></div>
+                    <div class="form-text" id="cvUploadHelper">Accepted formats: PDF, DOC, DOCX, ZIP. Up to 50 separate files allowed; use a ZIP for larger candidate batches.</div>
+                    <div class="trust-note mt-3" id="cvTrustNote">Secure file upload. Candidate files are reviewed before shortlist reports are delivered.</div>
+                    <div class="text-danger small d-none mt-2" id="cvFileLimitMessage" role="alert" aria-live="polite"></div>
                     <div class="text-danger small mt-2" th:errors="*{cvFiles}"></div>
                 </div>
             </section>
 
             <section class="mb-4">
                 <div class="row g-4">
+                    <div class="col-12 d-none" id="customRequirementsPanel">
+                        <div class="custom-panel">
+                            <h3 class="mb-2">Custom screening requirements</h3>
+                            <p class="mb-0">Please include approximate CV volume, urgency, desired shortlist size, and any specialist requirements in the notes below.</p>
+                        </div>
+                    </div>
                     <div class="col-12">
                         <label class="form-label" for="additionalNotes">Additional notes</label>
                         <textarea class="form-control" id="additionalNotes" rows="4" th:field="*{additionalNotes}" placeholder="Optional: specific skills, certifications, shift patterns, salary context, or hiring priorities."></textarea>
@@ -209,8 +242,8 @@
                                     <span>You will receive confirmation after the vacancy is submitted.</span>
                                 </div>
                                 <div class="col-md-4">
-                                    <strong>Typical 24-hour review</strong>
-                                    <span>Most submissions are reviewed within one working day.</span>
+                                    <strong id="deliveryHeading">Delivered within 24 hours</strong>
+                                    <span id="deliveryText">Standard Screen submissions are delivered within 24 hours.</span>
                                 </div>
                                 <div class="col-md-4">
                                     <strong>Reports checked before delivery</strong>
@@ -230,6 +263,7 @@
             </section>
 
             <button class="btn btn-primary btn-lg" type="submit">Submit Vacancy</button>
+            <div class="form-text mt-2">After submission, you will receive confirmation and we will review the vacancy before report delivery.</div>
         </form>
     </div>
 </main>
@@ -237,23 +271,148 @@
 <script>
     const cvFilesInput = document.getElementById('cvFiles');
     const cvFileLimitMessage = document.getElementById('cvFileLimitMessage');
+    const cvUploadHelper = document.getElementById('cvUploadHelper');
+    const cvTrustNote = document.getElementById('cvTrustNote');
+    const candidateSectionIntro = document.getElementById('candidateSectionIntro');
+    const packageInputs = document.querySelectorAll('input[name="packageType"]');
+    const shortlistSelect = document.getElementById('shortlistSize');
+    const shortlistHelper = document.getElementById('shortlistHelper');
+    const summaryPackageName = document.getElementById('summaryPackageName');
+    const summaryHandling = document.getElementById('summaryHandling');
+    const customRequirementsPanel = document.getElementById('customRequirementsPanel');
+    const additionalNotes = document.getElementById('additionalNotes');
+    const deliveryHeading = document.getElementById('deliveryHeading');
+    const deliveryText = document.getElementById('deliveryText');
     const jobDescriptionText = document.getElementById('jobDescriptionText');
     const jobDescriptionFile = document.getElementById('jobDescriptionFile');
     const pastePanel = document.getElementById('jobDescriptionPastePanel');
     const uploadPanel = document.getElementById('jobDescriptionUploadPanel');
     const methodInputs = document.querySelectorAll('input[name="jobDescriptionMethod"]');
+    let selectedPackage = document.querySelector('input[name="packageType"]:checked')?.value || 'STANDARD';
+
+    const packageConfig = {
+        QUICK: {
+            name: 'Quick Screen',
+            summary: 'Fast first-pass screening delivered within 24 hours.',
+            shortlistOptions: [{ value: '3', label: '3 candidates' }],
+            defaultShortlist: '3',
+            shortlistHelper: 'Quick Screen includes up to 3 shortlisted candidates.',
+            uploadIntro: 'Upload up to 50 CVs as separate files, or use a ZIP.',
+            uploadHelper: 'Accepted formats: PDF, DOC, DOCX, ZIP. Up to 50 separate CV files allowed; ZIP also allowed.',
+            trustNote: 'Secure file upload. Quick Screen is built for focused batches of up to 50 CVs.',
+            deliveryHeading: 'Delivered within 24 hours',
+            deliveryText: 'Quick Screen submissions are delivered within 24 hours.'
+        },
+        STANDARD: {
+            name: 'Standard Screen',
+            summary: 'AI-assisted screening delivered within 24 hours.',
+            shortlistOptions: [{ value: '3', label: '3 candidates' }, { value: '5', label: '5 candidates' }],
+            defaultShortlist: '5',
+            shortlistHelper: 'Standard Screen includes up to 5 shortlisted candidates.',
+            uploadIntro: 'Upload CVs as separate files or as a ZIP for larger batches.',
+            uploadHelper: 'Accepted formats: PDF, DOC, DOCX, ZIP. Up to 50 separate files allowed; upload more than 50 CVs as a ZIP.',
+            trustNote: 'Secure file upload. Candidate files are reviewed before shortlist reports are delivered.',
+            deliveryHeading: 'Delivered within 24 hours',
+            deliveryText: 'Standard Screen submissions are delivered within 24 hours.'
+        },
+        PREMIUM: {
+            name: 'Premium Campaign',
+            summary: 'AI-assisted screening with same-day handling where available.',
+            shortlistOptions: [{ value: '5', label: '5 candidates' }, { value: '7', label: '7 candidates' }, { value: '10', label: '10 candidates' }],
+            defaultShortlist: '10',
+            shortlistHelper: 'Premium Campaign includes up to 10 shortlisted candidates.',
+            uploadIntro: 'For campaign batches, ZIP upload is strongly recommended.',
+            uploadHelper: 'Accepted formats: PDF, DOC, DOCX, ZIP. Up to 250 CVs; ZIP upload is recommended for this package.',
+            trustNote: 'Secure file upload. Premium Campaign includes priority handling where capacity is available.',
+            deliveryHeading: 'Same-day handling where available',
+            deliveryText: 'Premium Campaign submissions receive same-day handling where available.'
+        },
+        CUSTOM: {
+            name: 'Custom Screening',
+            summary: 'Excellent-first screening with priority delivery available from 1 hour where agreed.',
+            shortlistOptions: [{ value: '5', label: '5 candidates' }, { value: '10', label: '10 candidates' }],
+            defaultShortlist: '10',
+            shortlistHelper: 'For custom screening, shortlist size is agreed based on the vacancy and candidate volume.',
+            uploadIntro: 'For very large batches, upload a ZIP file or describe the volume in the notes so we can confirm handling.',
+            uploadHelper: 'Accepted formats: PDF, DOC, DOCX, ZIP. For 50+ CVs or urgent campaigns, use a ZIP or describe the volume in the notes.',
+            trustNote: 'Secure file upload. Custom Screening is reviewed manually so we can confirm volume, urgency, and handling.',
+            deliveryHeading: 'Priority delivery from 1 hour where agreed',
+            deliveryText: 'Custom Screening can include priority delivery from 1 hour where agreed.'
+        }
+    };
+
+    function fileExtension(filename) {
+        const dot = filename.lastIndexOf('.');
+        return dot >= 0 ? filename.substring(dot + 1).toLowerCase() : '';
+    }
+
+    function hasZipSelected() {
+        return Array.from(cvFilesInput.files).some((file) => fileExtension(file.name) === 'zip');
+    }
+
+    function separateCvFileCount() {
+        return Array.from(cvFilesInput.files).filter((file) => fileExtension(file.name) !== 'zip').length;
+    }
+
+    function updateShortlistOptions(packageKey, preserveValue) {
+        const config = packageConfig[packageKey];
+        const currentValue = preserveValue || shortlistSelect.value || shortlistSelect.dataset.selectedValue;
+        shortlistSelect.innerHTML = '';
+        config.shortlistOptions.forEach((option) => {
+            const element = document.createElement('option');
+            element.value = option.value;
+            element.textContent = option.label;
+            shortlistSelect.appendChild(element);
+        });
+        const allowedValues = config.shortlistOptions.map((option) => option.value);
+        shortlistSelect.value = allowedValues.includes(currentValue) ? currentValue : config.defaultShortlist;
+        shortlistHelper.textContent = config.shortlistHelper;
+    }
+
+    function updatePackageUi(packageKey, preserveShortlistValue) {
+        const config = packageConfig[packageKey];
+        selectedPackage = packageKey;
+        summaryPackageName.textContent = config.name;
+        summaryHandling.textContent = config.summary;
+        candidateSectionIntro.textContent = config.uploadIntro;
+        cvUploadHelper.textContent = config.uploadHelper;
+        cvTrustNote.textContent = config.trustNote;
+        deliveryHeading.textContent = config.deliveryHeading;
+        deliveryText.textContent = config.deliveryText;
+        customRequirementsPanel.classList.toggle('d-none', packageKey !== 'CUSTOM');
+        if (packageKey === 'CUSTOM') {
+            additionalNotes.placeholder = 'Please include approximate CV volume, urgency, desired shortlist size, specialist requirements, and whether priority delivery is needed.';
+        } else {
+            additionalNotes.placeholder = 'Optional: specific skills, certifications, shift patterns, salary context, or hiring priorities.';
+        }
+        updateShortlistOptions(packageKey, preserveShortlistValue);
+        updateCvFileLimitMessage();
+    }
 
     function updateCvFileLimitMessage() {
         const maxSeparateFiles = Number(cvFilesInput.dataset.maxSeparateFiles);
-        const selectedFiles = cvFilesInput.files.length;
-        if (selectedFiles > maxSeparateFiles) {
-            cvFileLimitMessage.textContent = `You selected ${selectedFiles} files. Upload up to ${maxSeparateFiles} separate CV files, or ZIP larger batches before sending.`;
-            cvFileLimitMessage.classList.remove('d-none');
+        const selectedSeparateFiles = separateCvFileCount();
+        const zipSelected = hasZipSelected();
+        let message = '';
+        if (selectedSeparateFiles > maxSeparateFiles) {
+            message = `You selected ${selectedSeparateFiles} separate files. Upload up to ${maxSeparateFiles} separate CV files, or ZIP larger batches before sending.`;
             cvFilesInput.setCustomValidity(`Upload up to ${maxSeparateFiles} separate CV files, or ZIP larger batches.`);
+        } else if (selectedPackage === 'PREMIUM' && selectedSeparateFiles > 1 && !zipSelected) {
+            message = 'ZIP upload is recommended for Premium Campaign batches.';
+            cvFilesInput.setCustomValidity('');
+        } else if (selectedPackage === 'CUSTOM' && selectedSeparateFiles > 1 && !zipSelected) {
+            message = 'For very large batches, upload a ZIP file or describe the volume in the notes so we can confirm handling.';
+            cvFilesInput.setCustomValidity('');
+        } else {
+            cvFilesInput.setCustomValidity('');
+        }
+
+        if (message) {
+            cvFileLimitMessage.textContent = message;
+            cvFileLimitMessage.classList.remove('d-none');
         } else {
             cvFileLimitMessage.textContent = '';
             cvFileLimitMessage.classList.add('d-none');
-            cvFilesInput.setCustomValidity('');
         }
     }
 
@@ -276,6 +435,10 @@
         input.addEventListener('change', () => setJobDescriptionMethod(input.value, true));
     });
 
+    packageInputs.forEach((input) => {
+        input.addEventListener('change', () => updatePackageUi(input.value, null));
+    });
+
     const uploadMethodInput = document.querySelector('input[name="jobDescriptionMethod"][value="upload"]');
     if (uploadMethodInput.dataset.hasFileError === 'true') {
         uploadMethodInput.checked = true;
@@ -286,6 +449,7 @@
 
     cvFilesInput.addEventListener('change', updateCvFileLimitMessage);
     cvFilesInput.form.addEventListener('submit', updateCvFileLimitMessage);
+    updatePackageUi(selectedPackage, shortlistSelect.dataset.selectedValue);
 </script>
 </body>
 </html>

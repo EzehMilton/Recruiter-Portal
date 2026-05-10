@@ -70,6 +70,18 @@ public class Submission {
 
     private String stripePaymentLink;
 
+    private String stripeCheckoutSessionId;
+
+    private String stripePaymentIntentId;
+
+    private Instant paidAt;
+
+    private Long amountPaidPence;
+
+    private String currency;
+
+    private Instant checkoutCreatedAt;
+
     @Column(nullable = false, unique = true, length = 128)
     private String accessToken;
 
@@ -123,6 +135,18 @@ public class Submission {
     public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
     public String getStripePaymentLink() { return stripePaymentLink; }
     public void setStripePaymentLink(String stripePaymentLink) { this.stripePaymentLink = stripePaymentLink; }
+    public String getStripeCheckoutSessionId() { return stripeCheckoutSessionId; }
+    public void setStripeCheckoutSessionId(String stripeCheckoutSessionId) { this.stripeCheckoutSessionId = stripeCheckoutSessionId; }
+    public String getStripePaymentIntentId() { return stripePaymentIntentId; }
+    public void setStripePaymentIntentId(String stripePaymentIntentId) { this.stripePaymentIntentId = stripePaymentIntentId; }
+    public Instant getPaidAt() { return paidAt; }
+    public void setPaidAt(Instant paidAt) { this.paidAt = paidAt; }
+    public Long getAmountPaidPence() { return amountPaidPence; }
+    public void setAmountPaidPence(Long amountPaidPence) { this.amountPaidPence = amountPaidPence; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
+    public Instant getCheckoutCreatedAt() { return checkoutCreatedAt; }
+    public void setCheckoutCreatedAt(Instant checkoutCreatedAt) { this.checkoutCreatedAt = checkoutCreatedAt; }
     public String getAccessToken() { return accessToken; }
     public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
     public Instant getCreatedAt() { return createdAt; }
