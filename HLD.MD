@@ -2,7 +2,7 @@
 ## Recruiter Screening Portal — Complete Technical Reference
 
 **Version:** 2.0  
-**Date:** 2026-05-10  
+**Date:** 2026-05-11  
 **Author:** Architecture Review — Principal Engineering Perspective  
 **Audience:** Product Owner / Developer / Architect / Future Maintainer
 
@@ -67,8 +67,8 @@ Think of it like a **post office and a factory**: the portal is the post office 
 1. **Client submission:** client fills out the form, uploads CVs + JD, presses submit.
 2. **Admin review:** admin sees the new submission, downloads files, runs screening externally.
 3. **Report upload:** admin uploads the finished report files back into the portal.
-4. **Payment:** admin saves a Stripe payment link to the submission, client pays manually.
-5. **Report delivery:** admin marks the submission paid; client's access link now allows report downloads.
+4. **Payment:** client pays through Stripe Checkout from the report access page.
+5. **Report delivery:** Stripe webhook marks the submission paid; client's access link now allows report downloads.
 
 ### The Problem It Solves
 
@@ -121,8 +121,8 @@ Manual CV screening is slow, inconsistent, and biased. This portal allows a recr
 │             ▼                        ▼                      ▼            │
 │  ┌──────────────────┐   ┌───────────────────────┐  ┌───────────────┐   │
 │  │ SubmissionRepo   │   │  FileStorageService   │  │ EmailService  │   │
-│  │ UploadedFileRepo │   │  (LocalFileStorage    │  │ (LoggingEmail │   │
-│  │  (JPA / H2 / PG) │   │   ServiceImpl)        │  │  Service)     │   │
+│  │ UploadedFileRepo │   │  (LocalFileStorage    │  │ Logging/SMTP │   │
+│  │  (JPA / H2 / PG) │   │   ServiceImpl)        │  │ by profile)  │   │
 │  └──────────┬───────┘   └──────────┬────────────┘  └───────────────┘   │
 │             │                      │                                    │
 └─────────────┼──────────────────────┼────────────────────────────────────┘
@@ -185,8 +185,8 @@ Two tables exist:
 - `portal_submissions` — the core record for each client submission
 - `portal_uploaded_files` — every file (CV, JD, or report) attached to a submission
 
-The database is configured with three profiles:
-- **Default:** H2 in-memory (wiped on restart) — for rapid local development
+The database/email setup is configured with multiple profiles:
+- **Default / mailtrap:** H2 in-memory (wiped on restart) plus real SMTP through Mailtrap for production-like local testing
 - **persistent-h2:** H2 file-based (survives restarts) — for extended local testing
 - **prod:** PostgreSQL — for real deployments
 
@@ -329,10 +329,9 @@ Admin Browser              AdminController          SubmissionService
 - JD text (or note that it was uploaded as a file)
 - List of all uploaded files with individual download links
 - ZIP download button for all CVs
-- Status buttons (REVIEWING, PROCESSING, REPORTS_READY, PAYMENT_PENDING)
-- Mark Paid button
-- Stripe payment link input
-- Report upload form
+- State-aware action buttons: Start review, Start screening, Send report ready email, Admin override mark paid
+- Manual payment fallback panel for exceptional legacy/offline payment handling
+- Report upload form, enabled only after screening has started
 - Client's report access link (for sharing or reference)
 
 ---
@@ -365,34 +364,37 @@ SUBMITTED → REVIEWING → PROCESSING → REPORTS_READY
                               paymentStatus changes to PAYMENT_PENDING
 ```
 
+The admin detail page makes these transitions state-aware. Invalid actions stay visible but disabled, and the backend rejects stale or out-of-order POSTs. Uploading the first generated report replaces the older separate "mark reports ready" and "mark payment pending" actions.
+
 ---
 
 ### D. Payment Journey
 
-The payment flow is intentionally manual — there is no automated Stripe webhook.
+The payment flow is automated through Stripe Checkout and a signed Stripe webhook. The success URL never unlocks reports by itself.
 
 ```
 Admin Side:
-1. Creates a Stripe Payment Link in the Stripe dashboard
-2. POST /admin/submissions/{id}/payment-link  (saves link to submission)
-3. Sends "report ready" email (which directs client to /reports/{token})
+1. Uploads generated reports
+2. Sends "report ready" email, which directs client to /reports/{token}
 
 Client Side:
-4. Client opens /reports/{accessToken}
-5. Sees "Payment required before downloads are available"
-6. Sees Stripe payment link button (if admin saved one)
-7. Clicks through to Stripe, pays outside the portal
-8. Stripe shows success — but portal does NOT know automatically
+3. Client opens /reports/{accessToken}
+4. Sees "Payment required before downloads are available"
+5. Clicks "Pay securely with Stripe"
+6. Portal creates a Stripe Checkout Session and redirects to Stripe
+7. Client pays on Stripe's hosted checkout page
 
-Admin Side (manual confirmation):
-9. Admin sees payment confirmed via Stripe dashboard or email
-10. POST /admin/submissions/{id}/mark-paid
+Stripe/Webhook Side:
+8. Stripe sends checkout.session.completed to /webhooks/stripe
+9. Portal verifies Stripe-Signature and metadata
+10. SubmissionService.markPaidFromStripe()
     → sets paymentStatus = PAID
     → sets status = COMPLETED
+    → records Stripe session/payment details
 11. Client can now download reports
 ```
 
-**The critical gap:** There is no webhook. The admin must manually mark paid. This is deliberate for MVP — it avoids Stripe webhook setup complexity — but it is a production risk (delayed unlocks, admin forgetting).
+The manual admin payment override remains as a fallback for bank transfer, goodwill access, testing, or webhook failure. It is enabled only after reports are uploaded and payment is pending.
 
 ---
 
@@ -414,7 +416,7 @@ Client Browser              ReportAccessController         FileStorageService
      │    message + Stripe link    │                            │
      │<─────────────────────────────                            │
      │                             │                            │
-     │  (after payment marked PAID by admin)                    │
+     │  (after payment marked PAID by Stripe webhook or override)│
      │                             │                            │
      │  GET /reports/{token}/files/{fileId}                     │
      │─────────────────────────────>                            │
@@ -490,7 +492,10 @@ com.recruiter
     │   └── SecurityConfig.java
     └── service
         ├── EmailService.java          ← Interface
-        ├── LoggingEmailService.java   ← Dev/stub implementation
+        ├── LoggingEmailService.java   ← Non-SMTP logging implementation
+        ├── SmtpEmailService.java      ← SMTP transactional email implementation
+        ├── StripeCheckoutService.java ← Stripe Checkout session creation
+        ├── StripeWebhookService.java  ← Stripe webhook verification/handling
         ├── FileStorageService.java    ← Interface
         ├── LocalFileStorageService.java ← Local filesystem implementation
         └── SubmissionService.java     ← Core business logic
@@ -588,11 +593,11 @@ This private method handles validations that Bean Validation cannot express clea
 | `adminHome()` | GET | `/admin` | Redirects to submissions list |
 | `submissions()` | GET | `/admin/submissions` | Lists all submissions |
 | `detail()` | GET | `/admin/submissions/{id}` | Shows full submission detail |
-| `updateStatus()` | POST | `/admin/submissions/{id}/status` | Updates submission status |
-| `updatePaymentLink()` | POST | `/admin/submissions/{id}/payment-link` | Saves Stripe payment link |
-| `markPaid()` | POST | `/admin/submissions/{id}/mark-paid` | Marks submission as paid |
-| `uploadReport()` | POST | `/admin/submissions/{id}/reports` | Uploads a generated report |
-| `sendReportReady()` | POST | `/admin/submissions/{id}/send-report-ready` | Triggers report-ready email |
+| `updateStatus()` | POST | `/admin/submissions/{id}/status` | Advances allowed workflow states only |
+| `updatePaymentLink()` | POST | `/admin/submissions/{id}/payment-link` | Saves legacy/manual Stripe payment link fallback |
+| `markPaid()` | POST | `/admin/submissions/{id}/mark-paid` | Admin payment override after reports are ready |
+| `uploadReport()` | POST | `/admin/submissions/{id}/reports` | Uploads a generated report and advances to reports ready/payment pending |
+| `sendReportReady()` | POST | `/admin/submissions/{id}/send-report-ready` | Triggers report-ready email when reports are ready |
 | `downloadFile()` | GET | `/admin/files/{fileId}/download` | Downloads any file by ID |
 | `downloadIncomingZip()` | GET | `/admin/submissions/{id}/incoming.zip` | Streams all CVs as ZIP |
 
@@ -601,8 +606,9 @@ This private method handles validations that Bean Validation cannot express clea
 - `files` — all files (all categories)
 - `incomingFiles` — CV files only
 - `reportFiles` — generated report files only
-- `statuses` — all `SubmissionStatus` enum values (for dropdowns)
-- `paymentStatuses` — all `PaymentStatus` enum values
+- `hasIncomingFiles` / `hasGeneratedReports` — used to enable or disable file/action controls
+- `canStartReview`, `canStartProcessing`, `canUploadReport`, `canNotifyClient`, `canManualPaymentFallback` — state-aware button flags
+- `emailEnabled` / `emailMode` — current email delivery state shown to the operator
 
 **ZIP streaming — `downloadIncomingZip()`:**
 ```java
@@ -689,7 +695,7 @@ SubmissionService
 ├── SubmissionRepository
 ├── UploadedFileRepository
 ├── FileStorageService
-└── EmailService
+└── ApplicationEventPublisher
 ```
 
 **`create()` — The main orchestration method:**
@@ -703,8 +709,7 @@ public Submission create(SubmissionForm form) throws IOException {
     // 4. Save submission to DB
     // 5. Save JD file if present
     // 6. Save each CV file
-    // 7. Send admin notification email
-    // 8. Send client confirmation email
+    // 7. Publish SubmissionCreatedEvent
     // return saved Submission
 }
 ```
@@ -730,23 +735,19 @@ return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 ```
 43-character URL-safe base64 string derived from 32 bytes of `SecureRandom`. This is cryptographically strong. The probability of guessing a valid token is approximately 1 in 2^256 — effectively impossible.
 
-**`updateStatus()` — Status transition side-effects:**
+**`updateStatus()` — Guarded status transitions:**
 ```java
-if (status == PAYMENT_PENDING) {
-    submission.setPaymentStatus(PaymentStatus.PAYMENT_PENDING);
-}
-if (status == REPORTS_READY && submission.getPaymentStatus() == NOT_REQUIRED_YET) {
-    submission.setPaymentStatus(PaymentStatus.PAYMENT_PENDING);
-}
+validateStatusTransition(submission, status);
+submission.setStatus(status);
 ```
-When `REPORTS_READY` is set and payment hasn't been addressed, payment status is automatically advanced to `PAYMENT_PENDING`. This is a useful side-effect — the admin doesn't need to separately update payment status when marking reports ready.
+Only the intended operator transitions are accepted through this route: `SUBMITTED -> REVIEWING` and `REVIEWING -> PROCESSING`. `REPORTS_READY`, `PAYMENT_PENDING`, and `COMPLETED` are no longer manually forced through the status endpoint; they happen through report upload or payment confirmation.
 
 **`markPaid()`:**
 ```java
 submission.setPaymentStatus(PaymentStatus.PAID);
 submission.setStatus(SubmissionStatus.COMPLETED);
 ```
-Both statuses advance together atomically within `@Transactional`. Clean.
+Both statuses advance together atomically within `@Transactional`. This path is guarded so it is available only after generated reports exist and payment is pending.
 
 **`uploadReport()`:**
 ```java
@@ -804,7 +805,7 @@ This guard ensures the computed path is inside the storage root, preventing path
 
 ---
 
-### EmailService / LoggingEmailService
+### EmailService / LoggingEmailService / SmtpEmailService
 
 **Interface:** `src/main/java/com/recruiter/portal/service/EmailService.java`
 
@@ -813,22 +814,18 @@ public interface EmailService {
     void sendSubmissionReceivedToAdmin(Submission submission);
     void sendSubmissionConfirmationToClient(Submission submission);
     void sendReportsReadyToClient(Submission submission);
+    void sendPaymentConfirmedToClient(Submission submission);
+
+    default boolean isEnabled() { return true; }
+    default String deliveryMode() { return "email"; }
 }
 ```
 
-**Implementation:** `LoggingEmailService` — logs what would be sent, does not actually send anything.
+**`LoggingEmailService`:** logs email events for non-SMTP profiles and masks report access tokens.
 
-```java
-@Override
-public void sendReportsReadyToClient(Submission submission) {
-    log.info("EMAIL client {}: Reports ready for {}. Access URL: /reports/{}",
-        submission.getContactEmail(), submission.getReference(), submission.getAccessToken());
-}
-```
+**`SmtpEmailService`:** sends real plain-text transactional email through Spring Mail. It is active for the `prod`, `smtp`, and `mailtrap` profiles and respects the `recruiter.portal.email.enabled` flag.
 
-**Note:** The log line for `sendReportsReadyToClient` logs the **access token** at INFO level. In a production system with centralised logging (Datadog, Papertrail, etc.), this would expose the token in logs. When a real email service is wired in, the log should either be removed or the token should not be logged at INFO.
-
-**Real provider integration:** Swap `LoggingEmailService` for a `SmtpEmailService` or `SendGridEmailService` that implements `EmailService`. Spring's `@Primary` or `@Profile` mechanism can control which is active.
+Email delivery is event-driven through `TransactionalEmailEventListener`, so emails are sent only after the database transaction commits.
 
 ---
 
@@ -854,7 +851,13 @@ public void sendReportsReadyToClient(Submission submission) {
 | `consentAccepted` | boolean | NOT NULL | GDPR-style consent flag |
 | `status` | Enum (String) | NOT NULL | Current workflow state |
 | `paymentStatus` | Enum (String) | NOT NULL | Payment lifecycle state |
-| `stripePaymentLink` | String | nullable | Admin-saved Stripe URL |
+| `stripePaymentLink` | String | nullable | Legacy/manual Stripe URL fallback |
+| `stripeCheckoutSessionId` | String | nullable | Stripe Checkout Session ID |
+| `stripePaymentIntentId` | String | nullable | Stripe PaymentIntent ID |
+| `paidAt` | Instant | nullable | Payment confirmation timestamp |
+| `amountPaidPence` | Long | nullable | Amount confirmed by Stripe webhook |
+| `currency` | String | nullable | Currency confirmed by Stripe webhook |
+| `checkoutCreatedAt` | Instant | nullable | Checkout session creation timestamp |
 | `accessToken` | String(128) | NOT NULL, UNIQUE | Secure report access token |
 | `createdAt` | Instant | NOT NULL | Auto-set on `@PrePersist` |
 | `updatedAt` | Instant | NOT NULL | Auto-updated on `@PreUpdate` |
@@ -916,6 +919,12 @@ PK  id              BIGINT
                                   COMPLETED|ARCHIVED)
     paymentStatus   VARCHAR      (NOT_REQUIRED_YET|PAYMENT_PENDING|PAID)
     stripePaymentLink VARCHAR
+    stripeCheckoutSessionId VARCHAR
+    stripePaymentIntentId VARCHAR
+    paidAt         TIMESTAMP
+    amountPaidPence BIGINT
+    currency       VARCHAR
+    checkoutCreatedAt TIMESTAMP
     accessToken     VARCHAR(128) UNIQUE
     createdAt       TIMESTAMP
     updatedAt       TIMESTAMP
@@ -944,21 +953,20 @@ FK  submission_id   BIGINT       → portal_submissions.id
 SUBMITTED     → Client submitted, admin has not acted yet
 REVIEWING     → Admin is looking at the submission
 PROCESSING    → Admin is running the screening process externally
-REPORTS_READY → Reports have been uploaded (awaiting payment)
-PAYMENT_PENDING → Payment has been requested (admin has sent link)
-COMPLETED     → Payment confirmed, reports available for download
+REPORTS_READY → Reports have been uploaded; payment is pending
+PAYMENT_PENDING → Legacy workflow state; payment has been requested
+COMPLETED     → Stripe webhook or admin override confirmed payment
 ARCHIVED      → No further action needed (manual archival)
 ```
 
 **Typical state flow:**
 ```
-SUBMITTED → REVIEWING → PROCESSING → REPORTS_READY → (PAYMENT_PENDING) → COMPLETED
+SUBMITTED → REVIEWING → PROCESSING → REPORTS_READY → COMPLETED
                                           ↑
                                Auto-set when report uploaded
-                               or when status explicitly set
 ```
 
-**`ARCHIVED`** is defined but there is no UI button or service method to set it. It must be set by directly updating the status dropdown. Consider adding an explicit Archive button.
+**`ARCHIVED`** is defined but there is no UI button or public service action to set it. Consider adding an explicit Archive button later.
 
 ---
 
@@ -967,7 +975,7 @@ SUBMITTED → REVIEWING → PROCESSING → REPORTS_READY → (PAYMENT_PENDING) �
 ```
 NOT_REQUIRED_YET  → Default state (before reports are ready)
 PAYMENT_PENDING   → Reports ready; client needs to pay
-PAID              → Admin confirmed payment; reports unlocked
+PAID              → Stripe webhook or admin override confirmed payment; reports unlocked
 ```
 
 These two enums (`SubmissionStatus` and `PaymentStatus`) are kept separate because they evolve independently. A submission's payment status doesn't always perfectly track its workflow status. Having two statuses gives the admin more granular control.
@@ -1392,7 +1400,7 @@ Prices can be overridden per deployment without touching code.
 | `paymentStatus == PAID` | "Payment is already confirmed for this submission." |
 | `paymentStatus != PAYMENT_PENDING` | "Payment is not available until reports are ready." |
 | No `GENERATED_REPORT` files exist | "Reports must be uploaded before payment can be started." |
-| `STRIPE_SECRET_KEY` is blank | "Stripe checkout is not configured yet." |
+| Stripe secret key is blank or still a placeholder | "Stripe checkout is not configured yet. Add your Stripe test secret key in application.yml." |
 
 `CheckoutNotAvailableException` is caught in `ReportAccessController.checkout()` and shown as a friendly error on the client's reports page.
 
@@ -1459,13 +1467,13 @@ TransactionalEmailEventListener
 
 ### Two Implementations (Profile-Controlled)
 
-**`LoggingEmailService`** — `@Profile("!prod")`:
-- Active in all non-production environments
+**`LoggingEmailService`** — `@Profile("!prod & !smtp & !mailtrap")`:
+- Active in development/test-style profiles unless a real SMTP profile is selected
 - Logs at INFO; never sends real emails
 - Access tokens are **masked** in log output: `sD9k...e8` (first 4 + last 4 chars) — security fix from previous version
 - `isEnabled()` returns `true`; `deliveryMode()` returns `"Logging"`
 
-**`SmtpEmailService`** — `@Profile("prod")`:
+**`SmtpEmailService`** — `@Profile({"prod", "smtp", "mailtrap"})`:
 - Sends real MIME emails via `JavaMailSender` (Spring Mail)
 - Respects `PORTAL_EMAIL_ENABLED` flag — if `false`, logs WARN and skips silently
 - Admin notifications skip silently if `PORTAL_ADMIN_EMAIL` is blank (logs WARN)
@@ -1515,6 +1523,8 @@ The `isEnabled()` and `deliveryMode()` defaults allow `AdminController` to surfa
 | `MAIL_USERNAME` | `resend` | SMTP username |
 | `MAIL_PASSWORD` | _(blank)_ | SMTP password / API key |
 
+The current local configuration activates the `mailtrap` profile by default in `application.yml`, so local runs can exercise real SMTP delivery through Mailtrap. Production should use `prod` with production SMTP settings and secrets outside source control.
+
 ---
 
 ## 13. CONFIGURATION + PROPERTIES REVIEW
@@ -1523,6 +1533,8 @@ The `isEnabled()` and `deliveryMode()` defaults allow `AdminController` to surfa
 
 ```yaml
 spring:
+  profiles:
+    active: mailtrap
   datasource:
     url: jdbc:h2:mem:recruiter-portal-dev;MODE=PostgreSQL;...
     # ↑ In-memory H2, wiped on restart. PostgreSQL MODE for compatibility.
@@ -1551,7 +1563,7 @@ app:
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}  # Used in Stripe success/cancel URLs
 
 stripe:
-  secret-key:     ${STRIPE_SECRET_KEY:}        # Stripe API secret key (sk_live_... / sk_test_...)
+  secret-key:     ${STRIPE_SECRET_KEY:}        
   webhook-secret: ${STRIPE_WEBHOOK_SECRET:}    # Stripe webhook signing secret (whsec_...)
   currency: gbp
   prices:
@@ -1579,7 +1591,24 @@ recruiter:
 
 ### Multi-Profile Configuration
 
-Three profile blocks using Spring Boot's document-level profile activation:
+Profile blocks use Spring Boot's document-level profile activation.
+
+**`mailtrap` profile:**
+```yaml
+spring:
+  config:
+    activate:
+      on-profile: mailtrap
+  mail:
+    host: sandbox.smtp.mailtrap.io
+    port: 2525
+
+recruiter:
+  portal:
+    email:
+      enabled: true
+```
+This profile keeps the local H2 database but uses `SmtpEmailService` for real email delivery through Mailtrap. It is currently the default active profile for local production-like testing.
 
 **`persistent-h2` profile:**
 ```yaml
@@ -1619,7 +1648,7 @@ spring:
 | `DATABASE_USERNAME` | High | DB username |
 | `DATABASE_PASSWORD` | **High — never commit** | DB password |
 | `PUBLIC_BASE_URL` | Low | Base URL for Stripe success/cancel URLs and email links (e.g., `https://yourportal.com`) |
-| `STRIPE_SECRET_KEY` | **High — never commit** | Stripe API secret key (`sk_live_...` or `sk_test_...`) |
+| `STRIPE_SECRET_KEY` | **High — never commit** | Stripe API secret key (`live_...` or `test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | **High — never commit** | Stripe webhook signing secret (`whsec_...`) |
 | `STRIPE_QUICK_AMOUNT_PENCE` | Low | Price override for Quick Screen (default: 4900 = £49) |
 | `STRIPE_STANDARD_AMOUNT_PENCE` | Low | Price override for Standard Screen (default: 9900 = £99) |
@@ -1637,14 +1666,14 @@ spring:
 | `PORTAL_MAX_MULTIPART_PARTS` | Low | Max multipart parts per upload (default: `75`) |
 | `PORTAL_MAX_SEPARATE_CV_FILES` | Low | Max separate CV files (default: `50`) |
 
-### What Should NEVER Be Committed
+### What Should NEVER Be Committed For Production
 
 - Admin credentials (`PORTAL_ADMIN_PASSWORD`)
 - Database credentials (`DATABASE_URL`, `DATABASE_PASSWORD`)
 - Stripe keys (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`)
 - SMTP password (`MAIL_PASSWORD`)
 
-The `application.yml` uses `${ENV_VAR:default}` syntax throughout. Defaults are safe for local development but must be overridden in every real deployment.
+Most production-facing settings use `${ENV_VAR:default}` syntax. The local `mailtrap` profile currently contains local testing credentials by project choice; production secrets should still be supplied outside source control and rotated if exposed.
 
 ---
 
@@ -1655,6 +1684,7 @@ The `application.yml` uses `${ENV_VAR:default}` syntax throughout. Defaults are 
 ```bash
 # Fast: in-memory H2, wiped on restart
 ./mvnw spring-boot:run
+# Current default profile is mailtrap, so this also uses real SMTP via Mailtrap.
 
 # Persistent local: H2 file-based, data survives restarts
 SPRING_PROFILES_ACTIVE=persistent-h2 ./mvnw spring-boot:run
@@ -1791,15 +1821,15 @@ If two CVs were uploaded with the same original filename (e.g., `CV.pdf` from tw
 
 ### Phase 1: Managed Portal (Current)
 
-**What it is:** The admin handles everything manually. The portal is a file intake and delivery system.
+**What it is:** The admin handles intake, external screening, and report upload. Payment and email delivery are automated once reports are ready.
 
 **Architecture:** Monolith, single instance, local storage.
 
 **Capabilities (now implemented):**
 - Client submission form with validation
-- Admin dashboard with status workflow
+- Admin dashboard with state-aware workflow controls
 - Automated Stripe Checkout payment + webhook confirmation
-- Real SMTP email (`SmtpEmailService`) active on `prod` profile
+- Real SMTP email (`SmtpEmailService`) active on `prod`, `smtp`, and `mailtrap` profiles
 - Event-driven email architecture (post-commit via `TransactionalEmailEventListener`)
 - Admin-uploaded reports
 - Token-gated report download (payment-gated)
@@ -1815,14 +1845,14 @@ If two CVs were uploaded with the same original filename (e.g., `CV.pdf` from tw
 
 ---
 
-### Phase 2: Semi-Automated Portal
+### Phase 2: Hardening the Managed Portal
 
 **Key changes:**
 
 | Area | Change |
 |------|--------|
-| **Payment** | Stripe webhook → automatic `markPaid()` |
-| **Email** | Real SMTP → proper confirmation + report-ready emails |
+| **Payment** | Add refunds/admin reconciliation views if needed |
+| **Email** | Add sent timestamps and optional resend/audit history |
 | **Reports** | Token-expiry added to access links |
 | **Admin** | Email notification to admin on new submission |
 | **Storage** | S3/R2 instead of local filesystem |
@@ -1830,9 +1860,8 @@ If two CVs were uploaded with the same original filename (e.g., `CV.pdf` from tw
 
 **Architecture additions:**
 ```
-+ StripeWebhookController
 + S3FileStorageService
-+ SmtpEmailService (with HTML templates)
++ HTML email templates
 + AccessToken expiry timestamp in Submission entity
 + Spring Boot Actuator for healthchecks
 + Flyway for schema migrations
@@ -1913,7 +1942,7 @@ Portal (intake + delivery)     Screening Worker
 
 **The intake form is well-designed.** It captures everything needed to screen candidates — package type, company, JD (text or file), CVs, shortlist size, industry, consent. The dynamic JS enhancements (shortlist options changing per package) make it feel polished without over-engineering.
 
-**The admin workflow matches the operational reality.** Downloading CVs, running screening externally, uploading reports, managing payment — these are the exact actions a solo operator needs. The admin dashboard is utilitarian but functional.
+**The admin workflow matches the operational reality.** Downloading CVs, running screening externally, uploading reports, notifying the client, and relying on Stripe webhook payment confirmation are the exact actions a solo operator needs. The action panel is state-aware, so invalid workflow actions are disabled and the next action is visually primary.
 
 **The two-entity database model is correct.** Keeping `UploadedFile` separate from `Submission` was the right call. The system needs to track multiple files per submission with per-file metadata.
 
@@ -1931,13 +1960,13 @@ Portal (intake + delivery)     Screening Worker
 
 **Invalid token now returns 404.** `requireSubmissionByToken()` now catches `NoSuchElementException` and throws `ResponseStatusException(NOT_FOUND)` — this was fixed. The UX is still Spring's default error page rather than a branded one, but the HTTP status is correct.
 
-**Email is now real.** `SmtpEmailService` is implemented and active on the `prod` profile. The event-driven architecture (`TransactionalEmailEventListener`) ensures emails fire after DB commits, not during them. The four emails (admin notification, client confirmation, reports ready, payment confirmed) are all implemented with proper body text.
+**Email is now real.** `SmtpEmailService` is implemented and active on the `prod`, `smtp`, and `mailtrap` profiles. The event-driven architecture (`TransactionalEmailEventListener`) ensures emails fire after DB commits, not during them. The four emails (admin notification, client confirmation, reports ready, payment confirmed) are all implemented with proper body text.
 
 **No persistent storage configured by default.** The README describes this, but it's easy to deploy to Railway/Render and lose all data on restart. A startup warning (logged at WARN) if using in-memory H2 in a non-local environment would help.
 
 **The admin submissions list loads all records.** For now fine. As submissions accumulate over months, this will become slow and eventually break (out-of-memory). Pagination should be added before significant volume.
 
-**Stripe payment is a placeholder.** The current "save link, manually mark paid" workflow is workable for very low volume but will become a bottleneck immediately. Stripe webhooks should be the first post-MVP feature.
+**Stripe payment is automated.** Checkout Sessions and webhook confirmation are implemented. The remaining risk is operational configuration: `stripe.secret-key` and `stripe.webhook-secret` must be real values for the active profile/environment.
 
 **No example of what reports should look like in the admin.** The example report templates (`example-screening-report.html`, `example-candidate-report-joe-bloggs.html`) are on the public site to show clients. But the admin has no template for generating consistent reports. The "generate reports externally" step is entirely undocumented.
 
@@ -1947,9 +1976,9 @@ Portal (intake + delivery)     Screening Worker
 
 ### Complexity Assessment
 
-The application is **appropriately simple for an MVP**. The code is readable, the architecture is clean, and the scope is well-controlled. There is no over-engineering. The key decisions (local storage, logging email, manual payment) are all deliberate MVP shortcuts with clear upgrade paths.
+The application is **appropriately simple for an MVP**. The code is readable, the architecture is clean, and the scope is well-controlled. There is no over-engineering. The key remaining shortcuts are local file storage, single-admin authentication, and no migration tool.
 
-The main risk is not complexity — it's the missing production readiness items: real email, persistent storage, Stripe automation.
+The main risk is not complexity — it's operational readiness: persistent storage, production database migrations, production secrets, and webhook/email configuration.
 
 ---
 
@@ -2069,17 +2098,18 @@ The main admin workspace. Divided into two columns:
 
 **Status panel:**
 - Current status and payment status badges
-- Action buttons: Mark as Reviewing, Mark as Processing, Mark Reports Ready, Mark Payment Pending, Mark Paid
-- "Send report ready email" button — triggers the email notification (currently just logs)
+- State-aware action buttons: Start review, Start screening, Send report ready email, Admin override mark paid
+- Invalid actions are visible but disabled; the current next step is the primary button
+- Uploading the first generated report replaces separate "mark reports ready" and "mark payment pending" actions
 
-**Stripe payment link panel:**
-- Text input to paste a Stripe Payment Link URL
-- Save button — persists it to the submission
-- Once saved, this link appears on the client's `/reports/{token}` page as a "Pay with Stripe" button
+**Manual payment fallback panel:**
+- Legacy/manual Stripe payment link input
+- Save button — enabled only when reports exist and payment is pending
+- Normal client payment uses automatic Stripe Checkout from `/reports/{token}`
 
 **Upload generated report panel:**
 - File upload input (accepts PDF, CSV)
-- Upload button — saves the file as a `GENERATED_REPORT` category and sets status to `REPORTS_READY`
+- Upload button — enabled after screening starts; saves the file as `GENERATED_REPORT`, sets status to `REPORTS_READY`, and sets payment status to `PAYMENT_PENDING`
 - Multiple reports can be uploaded (one per upload action)
 - Uploaded reports appear in the client's report download page (after payment)
 
@@ -2090,24 +2120,20 @@ The main admin workspace. Divided into two columns:
 ```
 1. New submission arrives → appears in /admin/submissions with status SUBMITTED
 2. Admin clicks Details → reviews company, vacancy, notes
-3. Admin clicks "Mark as Reviewing" → status → REVIEWING
+3. Admin clicks "Start review" → status → REVIEWING
 4. Admin clicks "Download CV ZIP" → downloads all candidate CVs
 5. Admin opens their external screening tool, runs analysis
 6. Admin generates report documents (PDFs)
 7. Admin returns to portal detail page
-8. Admin clicks "Mark as Processing" → status → PROCESSING
+8. Admin clicks "Start screening" → status → PROCESSING
 9. Admin uploads report files via "Upload generated report"
    → status auto-advances to REPORTS_READY
    → paymentStatus auto-advances to PAYMENT_PENDING
-10. Admin creates a Stripe Payment Link in the Stripe dashboard
-11. Admin pastes the link into "Stripe payment link" panel, saves
-12. Admin clicks "Send report ready email"
-    → currently logs the client email + access URL
-    → (with real email: sends notification to client)
-13. Client opens the access link, pays via Stripe
-14. Admin checks Stripe dashboard, confirms payment received
-15. Admin clicks "Mark Paid" → paymentStatus → PAID, status → COMPLETED
-16. Client refreshes their reports page → downloads are now enabled
+10. Admin clicks "Send report ready email"
+    → sends notification to client when SMTP is active
+11. Client opens the access link, clicks "Pay securely with Stripe", and pays via Stripe Checkout
+12. Stripe webhook marks paymentStatus → PAID and status → COMPLETED
+13. Client refreshes their reports page → downloads are now enabled
 ```
 
 ---
@@ -2133,18 +2159,18 @@ The Recruiter Screening Portal is a **post office** for hiring work. Recruiters 
 
 ### The Most Important Risks
 
-1. **Email is not wired** — no notifications will be sent to anyone
+1. **Production email/Stripe secrets must be correct** — misconfigured SMTP or webhook secrets break notifications/payment unlocks
 2. **Files are ephemeral** — deploy to Railway/Render without a persistent volume and lose all uploaded files on restart
 3. **No schema migration tooling** — upgrading the schema in production is risky without Flyway
 4. **Access tokens never expire** — old clients can still access reports indefinitely (open gap)
-5. **Stripe webhook misconfiguration** — if `STRIPE_WEBHOOK_SECRET` is wrong/blank, all payment webhooks are rejected silently
-5. **Single admin account, no audit trail** — no record of who did what
+5. **Stripe webhook misconfiguration** — if `stripe.webhook-secret` is wrong/blank, all payment webhooks are rejected
+6. **Single admin account, no audit trail** — no record of who did what
 
 ---
 
 ### The Most Important Future Architectural Decisions
 
-1. **When to add Stripe webhooks** — this is the single highest-value improvement; removes the most painful manual step
+1. **When to add payment/admin reconciliation views** — useful once payment volume grows
 2. **When to migrate to S3** — required for multi-instance deployment or guaranteed file durability
 3. **When to add multi-admin support** — requires replacing `InMemoryUserDetailsManager` with a JPA-backed `UserDetailsService`
 4. **When to integrate the AI engine** — whether to keep it external (current model) or embed it as a Spring service with a job queue
@@ -2152,4 +2178,4 @@ The Recruiter Screening Portal is a **post office** for hiring work. Recruiters 
 
 ---
 
-*Document produced through full codebase analysis. All code references are accurate as of the codebase state on 2026-05-08 on branch `feat/redefine-packages`.*
+*Document updated through codebase analysis. All code references are accurate as of the codebase state on 2026-05-11 on branch `feat/redefine-packages`.*

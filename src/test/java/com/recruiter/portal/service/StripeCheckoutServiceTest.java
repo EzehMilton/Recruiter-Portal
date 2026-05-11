@@ -36,7 +36,7 @@ class StripeCheckoutServiceTest {
     @Test
     void createCheckoutSessionBuildsExpectedStripeMetadata() throws Exception {
         appProperties.setPublicBaseUrl("https://example.com/");
-        stripeProperties.setSecretKey("sk_test_123");
+        stripeProperties.setSecretKey("123");
         AtomicReference<SessionCreateParams> capturedParams = new AtomicReference<>();
         Submission submission = submission();
         when(submissionService.hasGeneratedReports(42L)).thenReturn(true);
@@ -68,7 +68,7 @@ class StripeCheckoutServiceTest {
 
     @Test
     void createCheckoutSessionRejectsSubmissionWithoutGeneratedReports() {
-        stripeProperties.setSecretKey("sk_test_123");
+        stripeProperties.setSecretKey("123");
         Submission submission = submission();
         when(submissionService.hasGeneratedReports(42L)).thenReturn(false);
 

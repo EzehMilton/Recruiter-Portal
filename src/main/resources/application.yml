@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: mailtrap
   application:
     name: recruiter-portal
   datasource:
@@ -34,8 +36,8 @@ app:
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
 
 stripe:
-  secret-key: ${STRIPE_SECRET_KEY:}
-  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  secret-key: ${STRIPE_SECRET_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
   currency: gbp
   prices:
     quick-amount-pence: ${STRIPE_QUICK_AMOUNT_PENCE:4900}
@@ -58,6 +60,42 @@ recruiter:
     admin:
       username: ${PORTAL_ADMIN_USERNAME:admin}
       password: ${PORTAL_ADMIN_PASSWORD:change-me}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: mailtrap
+  mail:
+    host: sandbox.smtp.mailtrap.io
+    port: 2525
+    username: e5f3eae163b66e
+    password: 06d5e57fcd5c51
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+recruiter:
+  portal:
+    email:
+      enabled: true
+      from-address: no-reply@test.local
+      from-name: Recruiter Screening
+      admin-address: operator@test.local
+      reply-to: support@test.local
+
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+  currency: gbp
+  prices:
+    quick-amount-pence: 4900
+    standard-amount-pence: 9900
+    premium-amount-pence: 24900
+    custom-amount-pence: 39900
 
 ---
 spring:

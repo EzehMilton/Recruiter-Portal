@@ -23,4 +23,12 @@ public class StripeJavaSessionClient implements StripeSessionClient {
                 .build();
         return Session.create(params, requestOptions);
     }
+
+    @Override
+    public Session retrieve(String sessionId) throws StripeException {
+        RequestOptions requestOptions = RequestOptions.builder()
+                .setApiKey(stripeProperties.getSecretKey())
+                .build();
+        return Session.retrieve(sessionId, requestOptions);
+    }
 }

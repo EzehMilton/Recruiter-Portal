@@ -34,6 +34,7 @@ public class StripeWebhookService {
             throw new SignatureVerificationException("Stripe webhook secret is not configured.", signatureHeader);
         }
         Event event = Webhook.constructEvent(payload, signatureHeader, stripeProperties.getWebhookSecret());
+        log.info("Received Stripe webhook event {} of type {}", event.getId(), event.getType());
         if (!"checkout.session.completed".equals(event.getType())) {
             return;
         }
@@ -88,12 +89,15 @@ public class StripeWebhookService {
             return;
         }
         try {
-            submissionService.markPaidFromStripe(
+            boolean markedPaid = submissionService.markPaidFromStripe(
                     submissionId,
                     session.getId(),
                     session.getPaymentIntent(),
                     session.getAmountTotal(),
                     session.getCurrency());
+            if (markedPaid) {
+                log.info("Marked submission {} paid from Stripe checkout session {}", submission.getReference(), session.getId());
+            }
         } catch (IllegalStateException ex) {
             log.warn("Ignoring paid Stripe checkout session {}: {}", session.getId(), ex.getMessage());
         }

@@ -7,11 +7,14 @@ import com.recruiter.portal.enums.PaymentStatus;
 import com.stripe.exception.StripeException;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class StripeCheckoutService {
+    private static final Logger log = LoggerFactory.getLogger(StripeCheckoutService.class);
     private final AppProperties appProperties;
     private final StripeProperties stripeProperties;
     private final SubmissionService submissionService;
@@ -37,8 +40,8 @@ public class StripeCheckoutService {
         if (!submissionService.hasGeneratedReports(submission.getId())) {
             throw new CheckoutNotAvailableException("Reports must be uploaded before payment can be started.");
         }
-        if (!StringUtils.hasText(stripeProperties.getSecretKey())) {
-            throw new CheckoutNotAvailableException("Stripe checkout is not configured yet.");
+        if (!isStripeSecretConfigured()) {
+            throw new CheckoutNotAvailableException("Stripe checkout is not configured yet. Add your Stripe test secret key in application.yml.");
         }
 
         long amountPence = stripeProperties.amountFor(submission.getPackageType());
@@ -75,6 +78,37 @@ public class StripeCheckoutService {
         return new CheckoutSessionResult(session.getUrl(), amountPence, currency);
     }
 
+    public boolean syncPaidCheckoutSession(Submission submission) throws StripeException {
+        if (submission.getPaymentStatus() == PaymentStatus.PAID) {
+            return false;
+        }
+        if (submission.getPaymentStatus() != PaymentStatus.PAYMENT_PENDING) {
+            throw new CheckoutNotAvailableException("Stripe payment sync is available only when payment is pending.");
+        }
+        if (!submissionService.hasGeneratedReports(submission.getId())) {
+            throw new CheckoutNotAvailableException("Reports must be uploaded before Stripe payment can be synced.");
+        }
+        if (!StringUtils.hasText(submission.getStripeCheckoutSessionId())) {
+            throw new CheckoutNotAvailableException("No Stripe Checkout Session has been created for this submission yet.");
+        }
+        if (!isStripeSecretConfigured()) {
+            throw new CheckoutNotAvailableException("Stripe checkout is not configured yet. Add your Stripe test secret key in application.yml.");
+        }
+
+        Session session = stripeSessionClient.retrieve(submission.getStripeCheckoutSessionId());
+        log.info("Stripe checkout session retrieved for sync: reference={}, sessionId={}, paymentStatus={}, amountTotal={}, currency={}",
+                submission.getReference(), session.getId(), session.getPaymentStatus(), session.getAmountTotal(), session.getCurrency());
+        if (!"paid".equals(session.getPaymentStatus())) {
+            throw new CheckoutNotAvailableException("Stripe has not marked this Checkout Session as paid yet.");
+        }
+        return submissionService.markPaidFromStripe(
+                submission.getId(),
+                session.getId(),
+                session.getPaymentIntent(),
+                session.getAmountTotal(),
+                session.getCurrency());
+    }
+
     public long amountFor(Submission submission) {
         return stripeProperties.amountFor(submission.getPackageType());
     }
@@ -85,6 +119,13 @@ public class StripeCheckoutService {
 
     private String productName(Submission submission) {
         return submission.getPackageType().getDisplayName() + " - " + submission.getVacancyTitle();
+    }
+
+    private boolean isStripeSecretConfigured() {
+        String secretKey = stripeProperties.getSecretKey();
+        return StringUtils.hasText(secretKey)
+                && !secretKey.contains("replace_with")
+                && secretKey.startsWith("sk_");
     }
 
     public record CheckoutSessionResult(String url, long amountPence, String currency) {

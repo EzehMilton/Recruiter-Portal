@@ -138,11 +138,13 @@ Confirm CVs are present and that the count looks reasonable for the package sele
 
 ---
 
-### Mark as Reviewing
+### Start Review
 
-Once you have read everything, click **Mark as reviewing** in the status panel on the right.
+Once you have read everything, click **Start review** in the status panel on the right.
 
 This changes the status to `REVIEWING` — useful for tracking where each submission is when you have several in flight. The client does not see this.
+
+The admin action panel is state-aware. Buttons that are not valid for the current stage remain visible but disabled, so the next valid action is the most obvious one.
 
 ---
 
@@ -177,9 +179,9 @@ If the JD was pasted as text, copy it from the Job description card on the left.
 
 ---
 
-### Mark as Processing
+### Start Screening
 
-Once you have the files and are starting the screening, click **Mark as processing**. This updates the status to `PROCESSING`.
+Once you have the files and are starting the screening, click **Start screening**. This updates the status to `PROCESSING`.
 
 ---
 
@@ -210,6 +212,8 @@ When complete, you will have **at least one and up to ten PDF report files**:
 
 Return to the submission detail page. The **Upload generated report** card is at the bottom of the right column.
 
+The upload control is enabled only after the submission has reached `PROCESSING`. This prevents reports being uploaded before the review/screening workflow has started.
+
 ### Uploading One Report
 
 1. Click **Choose File** (the file input)
@@ -219,6 +223,8 @@ Return to the submission detail page. The **Upload generated report** card is at
 5. The page reloads and the file appears in the uploaded files table with category `GENERATED_REPORT`
 
 After the first upload, the submission status automatically becomes `REPORTS_READY` and payment status becomes `PAYMENT_PENDING`. The client's reports page now shows the payment prompt.
+
+There are no separate **Mark reports ready** or **Mark payment pending** buttons in the normal workflow. Uploading the first generated report performs both state changes automatically.
 
 ### Uploading Multiple Reports (up to 10)
 
@@ -246,7 +252,7 @@ Click **Send report ready email** in the status panel.
 
 ### What happens next depends on your deployment:
 
-**With email configured (production):**  
+**With SMTP email configured:**  
 The system sends the client an email automatically:
 > **Subject:** Your screening reports are ready - SUB-20260510-ABCDEF  
 >
@@ -372,6 +378,8 @@ If the submission shows status `COMPLETED` and payment status `PAID` but the cli
 
 The red **"Admin override: mark paid manually"** button is for exceptional situations only. In normal operation, Stripe handles payment automatically and you will never need this button.
 
+The button is enabled only after generated reports have been uploaded and payment status is `PAYMENT_PENDING`.
+
 **Use it when:**
 - A client paid you by bank transfer, invoice, or another method outside Stripe
 - The Stripe webhook failed and the client has paid but the portal has not updated
@@ -438,7 +446,7 @@ The **Email delivery** card in the right column (below the status buttons) shows
 
 **Mode: Logging** — you are running in development. No real emails are sent. You must notify clients manually.
 
-**Mode: SMTP** — you are in production with a real email provider. Emails are delivered automatically.
+**Mode: SMTP** — the app is using a real email provider, such as Mailtrap locally or production SMTP in production. Emails are delivered automatically.
 
 After clicking **Send report ready email**, the card also shows a flash message:
 
@@ -523,12 +531,12 @@ The submissions list at `/admin/submissions` shows everything sorted newest firs
 
 2.  Click Details on the new submission
     → Read: vacancy, package, shortlist size, deadline, JD, notes, files
-    → Click: Mark as reviewing
+    → Click: Start review
 
 3.  Download the files
     → Click: Download CV ZIP
     → Download JD file if uploaded separately
-    → Click: Mark as processing
+    → Click: Start screening
 
 4.  Run the external screening
     → Use your screening tool with the JD and CVs
