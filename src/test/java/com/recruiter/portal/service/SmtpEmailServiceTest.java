@@ -1,8 +1,11 @@
 package com.recruiter.portal.service;
 
 import com.recruiter.portal.config.PortalProperties;
+import com.recruiter.portal.config.StripeProperties;
 import com.recruiter.portal.entity.Submission;
+import com.recruiter.portal.enums.FileCategory;
 import com.recruiter.portal.enums.PackageType;
+import com.recruiter.portal.repository.UploadedFileRepository;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
@@ -23,7 +26,9 @@ class SmtpEmailServiceTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final PortalProperties properties = properties();
-    private final SmtpEmailService service = new SmtpEmailService(mailSender, properties);
+    private final StripeProperties stripeProperties = new StripeProperties();
+    private final UploadedFileRepository uploadedFileRepository = mock(UploadedFileRepository.class);
+    private final SmtpEmailService service = new SmtpEmailService(mailSender, properties, stripeProperties, uploadedFileRepository);
 
     @Test
     void adminNotificationUsesConfiguredAdminEmail() throws Exception {
@@ -52,14 +57,50 @@ class SmtpEmailServiceTest {
 
     @Test
     void reportsReadyEmailContainsReportAccessUrl() throws Exception {
-        when(mailSender.createMimeMessage()).thenReturn(mimeMessage());
+        MimeMessage sent = reportsReadyMessage(2L);
+        String content = sent.getContent().toString();
+        assertThat(sent.getSubject()).isEqualTo("Screening Complete - SUB-123");
+        assertThat(content).contains("Screening Complete");
+        assertThat(content).contains("Vacancy: Java Developer");
+        assertThat(content).contains("Reference: SUB-123");
+        assertThat(content).contains("Package: Standard Screen");
+        assertThat(content).contains("""
+                Reports prepared:
 
-        service.sendReportsReadyToClient(submission());
+                Screening Summary Report
+                Candidate Assessment Reports (1 candidate shortlisted)
+                Interview Support Materials""");
+        assertThat(content).doesNotContain("Reports Available:");
+        assertThat(content).contains("Completed: 29 May 2026");
+        assertThat(content).contains("Status: Ready for download");
+        assertThat(content).contains("Payment Required: £99 GBP");
+        assertThat(content).contains("After payment, you'll be able to download the screening reports prepared for this vacancy.");
+        assertThat(content).contains("https://portal.example.com/reports/access-token");
+        assertThat(content).contains("Open the secure link below to complete payment");
+    }
 
-        MimeMessage sent = sentMessage();
-        assertThat(sent.getSubject()).isEqualTo("Your screening reports are ready - SUB-123");
-        assertThat(sent.getContent().toString()).contains("https://portal.example.com/reports/access-token");
-        assertThat(sent.getContent().toString()).contains("Open the secure link below to complete payment");
+    @Test
+    void reportsReadyEmailSaysNoCandidateShortlistedWhenOnlySummaryReportExists() throws Exception {
+        String content = reportsReadyMessage(1L).getContent().toString();
+
+        assertThat(content).contains("""
+                Reports prepared:
+
+                Screening Summary Report (No candidate shortlisted)""");
+        assertThat(content).doesNotContain("Candidate Assessment Reports");
+        assertThat(content).doesNotContain("Interview Support Materials");
+    }
+
+    @Test
+    void reportsReadyEmailPluralizesShortlistedCandidates() throws Exception {
+        String content = reportsReadyMessage(10L).getContent().toString();
+
+        assertThat(content).contains("""
+                Reports prepared:
+
+                Screening Summary Report
+                Candidate Assessment Reports (9 candidates shortlisted)
+                Interview Support Materials""");
     }
 
     @Test
@@ -101,6 +142,15 @@ class SmtpEmailServiceTest {
         return new MimeMessage(Session.getInstance(new Properties()));
     }
 
+    private MimeMessage reportsReadyMessage(long reportCount) {
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage());
+        when(uploadedFileRepository.countBySubmissionIdAndFileCategory(42L, FileCategory.GENERATED_REPORT)).thenReturn(reportCount);
+
+        service.sendReportsReadyToClient(submission());
+
+        return sentMessage();
+    }
+
     private PortalProperties properties() {
         PortalProperties properties = new PortalProperties();
         properties.setPublicBaseUrl("https://portal.example.com");
@@ -116,6 +166,7 @@ class SmtpEmailServiceTest {
         Submission submission = new Submission();
         ReflectionTestUtils.setField(submission, "id", 42L);
         ReflectionTestUtils.setField(submission, "createdAt", Instant.parse("2026-05-10T08:30:00Z"));
+        ReflectionTestUtils.setField(submission, "updatedAt", Instant.parse("2026-05-29T08:30:00Z"));
         submission.setReference("SUB-123");
         submission.setCompanyName("Acme");
         submission.setContactName("Sarah");
