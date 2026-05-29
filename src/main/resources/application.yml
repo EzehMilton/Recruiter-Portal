@@ -88,8 +88,8 @@ recruiter:
       reply-to: support@test.local
 
 stripe:
-  secret-key: ${STRIPE_SECRET_KEY:sk_test_51T0L0kK94xhPDlasmuXq13RRNoG7tDsXFo7d8uNRCSx2RDhOvUPpEX2PUwtswHC0cIQT1dqNr9dkSmn7cNZh6v9Y00LtSophve}
-  webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_rcCY6t5hqm2nnETVwCg1G7MkdMSHUSCP}
+  secret-key: ${STRIPE_SECRET_KEY}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET}
   currency: gbp
   prices:
     quick-amount-pence: 4900
